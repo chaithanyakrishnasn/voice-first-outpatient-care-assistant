@@ -1,0 +1,83 @@
+"use client";
+
+import { useClientReady } from "../../../../lib/use-client-ready";
+import { useRef, useState, type FormEvent } from "react";
+import type { RecapDraft } from "../../../../lib/care/types";
+import type { Locale } from "../../../../lib/data";
+
+export default function RecapEditor({ initial, encounterId, patientLocale }: {
+  initial?: RecapDraft; encounterId: string; patientLocale: Locale;
+}) {
+  const [current, setCurrent] = useState(initial);
+  const [instructions, setInstructions] = useState(initial?.instructions ?? "");
+  const [summary, setSummary] = useState(initial?.summary ?? "");
+  const [date, setDate] = useState(initial?.followUpDate ?? "");
+  const [contact, setContact] = useState(initial?.contact ?? "");
+  const [busy, setBusy] = useState(false);
+  const disabled = !useClientReady() || busy;
+  const [status, setStatus] = useState("");
+  const retry = useRef<{ key: string; id: string } | undefined>(undefined);
+  const changed = instructions !== (current?.instructions ?? "") || summary !== (current?.summary ?? "")
+    || date !== (current?.followUpDate ?? "") || contact !== (current?.contact ?? "");
+  const language = { "te-IN": "Telugu", "ml-IN": "Malayalam", "en-IN": "Indian English" }[patientLocale];
+
+  async function submit(action: "save" | "share") {
+    setBusy(true);
+    setStatus("");
+    const payload = { action, revision: current?.revision ?? 0, ...(action === "save" ? {
+      instructions, summary, followUpDate: date || undefined, contact,
+    } : {}) };
+    const key = JSON.stringify(payload);
+    if (retry.current?.key !== key) retry.current = { key, id: crypto.randomUUID() };
+    try {
+      const response = await fetch(`/api/recaps/${encounterId}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, requestId: retry.current.id }),
+      });
+      const saved = await response.json();
+      if (!response.ok) throw new Error(saved.error);
+      setCurrent(saved);
+      setInstructions(saved.instructions);
+      setSummary(saved.summary);
+      setDate(saved.followUpDate ?? "");
+      setContact(saved.contact);
+      retry.current = undefined;
+      setStatus(action === "share" ? "Recap shared with the patient." : saved.summary
+        ? "Draft saved. Review the patient-language text before sharing."
+        : "Instructions saved. Enter the patient-language recap to continue.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "The recap could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit("save");
+  }
+
+  return <form className="card recap-editor" onSubmit={save}>
+    <label>Clinician-approved instructions
+      <textarea rows={4} maxLength={1500} required disabled={disabled} value={instructions} onChange={(event) => {
+        setInstructions(event.target.value);
+        setSummary("");
+      }} />
+    </label>
+    <label>Patient recap in {language}
+      <textarea rows={4} maxLength={1500} disabled={disabled} value={summary} lang={patientLocale}
+        onChange={(event) => setSummary(event.target.value)} />
+    </label>
+    <p>Leave the patient recap blank to draft it from the instructions. Review the result before sharing.</p>
+    <label>Follow-up date<input type="date" value={date} disabled={disabled} onChange={(event) => setDate(event.target.value)} /></label>
+    <label>Clinic contact<input type="text" required maxLength={200} value={contact} disabled={disabled}
+      onChange={(event) => setContact(event.target.value)} /></label>
+    {current && <p>Revision {current.revision} · {current.shared ? "Shared with patient" : "Awaiting clinician approval"}</p>}
+    <div className="voice-actions">
+      <button type="submit" className="secondary" disabled={disabled || !changed}>Save recap draft</button>
+      {current && !current.shared && <button type="button" disabled={disabled || changed || !summary.trim()} onClick={() => void submit("share")}>
+        Approve and share revision {current.revision}</button>}
+    </div>
+    {status && <p role="status">{status}</p>}
+  </form>;
+}
