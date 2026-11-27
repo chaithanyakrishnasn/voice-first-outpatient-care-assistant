@@ -35,6 +35,7 @@ function presentAction(action: AppointmentAction, locale: Locale) {
 function propose(reply: ConversationReply, plan: CarePlan, decisionId: string, revision: number) {
   const labels = messages[reply.locale];
   if (plan.action) {
+    reply.appointmentAction = plan.action.kind;
     const readbackText = presentAction(plan.action, reply.locale);
     reply.replyText = `${labels.confirm}\n${readbackText}`;
     reply.pendingDecision = { decisionId, revision, readbackText, kind: "review" };
@@ -79,7 +80,10 @@ export async function followUpExchange(turn: FollowUpTurn, latest?: Exchange, de
   const plan = latest?.carePlan;
   if (decision?.decision === "confirm" && plan?.action) {
     const receipt = await commitAppointment(scope, requestId, plan.action);
-    if (!receipt) reply.replyText = labels.conflict;
+    if (!receipt) {
+      reply.appointmentConflict = true;
+      reply.replyText = labels.conflict;
+    }
     else {
       reply.appointmentResult = { reference: receipt.reference, kind: receipt.kind };
       reply.replyText = `${receipt.kind === "book" ? labels.booked : receipt.kind === "reschedule" ? labels.rescheduled : labels.cancelled} ${receipt.reference}`;

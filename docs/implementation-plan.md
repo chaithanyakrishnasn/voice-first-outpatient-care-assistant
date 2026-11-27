@@ -56,7 +56,7 @@ Start at Phase 0 and proceed in order. Each phase lists the expected behavior an
 
 **Workflow 10 — Caregiver-assisted check-in.** Let the caregiver select the subject of the visit from active grants. Use the intake workflow to review and confirm observations, keeping the caregiver identity and speaker role distinct from patient statements. Allow delegated booking and record lookup only when the grant includes those permissions. Show the source of each statement in the clinician view.
 
-**Acceptance.** An in-app reminder appears in the patient portal when due. Conflicting instructions lead to a source-linked care-team question. The patient can distinguish a pending report from an available one. The clinician sees which intake details came from the caregiver. A revoked grant blocks reads and pending workflow actions immediately.
+**Acceptance.** The portal prioritises **Check in** for the selected visit and promotes **View recap and appointments** after submission. Patients can open recent records, distinguish pending reports, filter the full record list, and see their next confirmed appointment. An in-app reminder appears with its source prescription. Conflicting instructions lead to a source-linked care-team question, and the care-updates disclosures show question status and check-in receipts. The clinician sees which intake details came from the caregiver. A revoked grant blocks reads and pending workflow actions immediately.
 
 ## Phase 6 — Local release and demo verification
 

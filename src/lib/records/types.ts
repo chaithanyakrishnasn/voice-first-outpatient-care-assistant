@@ -23,6 +23,7 @@ export interface CareTeamQuestion {
   text: string;
   sourceIds: string[];
   createdAt: Date;
+  acknowledgement?: { actorId: string; date: Date };
 }
 
 export interface RecordGuard {

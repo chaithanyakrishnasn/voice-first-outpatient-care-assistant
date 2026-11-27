@@ -114,10 +114,31 @@ export async function careTeamInbox(actor: Actor, encounterId: string) {
   if (!encounter) return null;
   const questions = await collection("careTeamQuestions").find({ encounterId, patientId: encounter.patientId })
     .sort({ createdAt: -1 }).toArray();
-  return Promise.all(questions.map(async ({ _id, text, createdAt, sourceIds }) => ({
-    id: _id, text, createdAt,
+  return questionViews(actor, encounter.patientId, questions);
+}
+
+async function questionViews(actor: Actor, patientId: string, questions: CareTeamQuestion[]) {
+  return Promise.all(questions.map(async ({ _id, text, createdAt, sourceIds, acknowledgement }) => ({
+    id: _id, text, createdAt, acknowledgedAt: acknowledgement?.date,
     sources: (await Promise.all(sourceIds.map((id) => readDocument(actor, id)))).flatMap((document) =>
-      document?.patientId === encounter.patientId ? [{ id: document._id, title: document.title, date: document.date }] : [],
+      document?.patientId === patientId ? [{ id: document._id, title: document.title, date: document.date }] : [],
     ),
   })));
+}
+
+export async function patientQuestions(actor: Actor, patientId: string) {
+  if (actor.role !== "patient" || !await collection("patients").findOne({ _id: patientId, accountId: actor._id })) return [];
+  const questions = await collection("careTeamQuestions").find({ patientId, actorId: actor._id }).sort({ createdAt: -1 }).toArray();
+  return questionViews(actor, patientId, questions);
+}
+
+export async function acknowledgeQuestion(actor: Actor, encounterId: string, questionId: string) {
+  const encounter = await staffEncounter(actor, encounterId);
+  if (!encounter) return null;
+  const questions = collection("careTeamQuestions");
+  const filter = { _id: questionId, encounterId, patientId: encounter.patientId };
+  const saved = await questions.findOneAndUpdate({ ...filter, acknowledgement: { $exists: false } }, {
+    $set: { acknowledgement: { actorId: actor._id, date: new Date() } },
+  }, { projection: { acknowledgement: 1 }, returnDocument: "after" });
+  return saved?.acknowledgement ?? (await questions.findOne(filter, { projection: { acknowledgement: 1 } }))?.acknowledgement ?? null;
 }

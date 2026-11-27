@@ -1,5 +1,6 @@
 "use client";
 
+import { useUi } from "../../../ui-language";
 import { useClientReady } from "../../../../lib/use-client-ready";
 import { useRef, useState, type FormEvent } from "react";
 import type { RecapDraft } from "../../../../lib/care/types";
@@ -8,6 +9,7 @@ import type { Locale } from "../../../../lib/data";
 export default function RecapEditor({ initial, encounterId, patientLocale }: {
   initial?: RecapDraft; encounterId: string; patientLocale: Locale;
 }) {
+  const { t } = useUi();
   const [current, setCurrent] = useState(initial);
   const [instructions, setInstructions] = useState(initial?.instructions ?? "");
   const [summary, setSummary] = useState(initial?.summary ?? "");
@@ -58,26 +60,41 @@ export default function RecapEditor({ initial, encounterId, patientLocale }: {
   }
 
   return <form className="card recap-editor" onSubmit={save}>
-    <label>Clinician-approved instructions
-      <textarea rows={4} maxLength={1500} required disabled={disabled} value={instructions} onChange={(event) => {
-        setInstructions(event.target.value);
-        setSummary("");
-      }} />
-    </label>
-    <label>Patient recap in {language}
-      <textarea rows={4} maxLength={1500} disabled={disabled} value={summary} lang={patientLocale}
-        onChange={(event) => setSummary(event.target.value)} />
-    </label>
-    <p>Leave the patient recap blank to draft it from the instructions. Review the result before sharing.</p>
-    <label>Follow-up date<input type="date" value={date} disabled={disabled} onChange={(event) => setDate(event.target.value)} /></label>
-    <label>Clinic contact<input type="text" required maxLength={200} value={contact} disabled={disabled}
-      onChange={(event) => setContact(event.target.value)} /></label>
-    {current && <p>Revision {current.revision} · {current.shared ? "Shared with patient" : "Awaiting clinician approval"}</p>}
-    <div className="voice-actions">
-      <button type="submit" className="secondary" disabled={disabled || !changed}>Save recap draft</button>
-      {current && !current.shared && <button type="button" disabled={disabled || changed || !summary.trim()} onClick={() => void submit("share")}>
-        Approve and share revision {current.revision}</button>}
+    <div className="card-header">
+      <div>
+        <h2>{t("Recap draft")}</h2>
+        <p className="hint">{t("Saving creates a new revision. Sharing publishes that exact revision to the patient.")}</p>
+      </div>
+      {current && <div className="step-meta">
+        <span className="chip chip--accent chip--plain">{t("Revision")} {current.revision}</span>
+        <span className={`chip ${current.shared ? "chip--success" : "chip--warn"}`}>{current.shared ? t("Shared with patient") : t("Awaiting clinician approval")}</span>
+      </div>}
     </div>
-    {status && <p role="status">{status}</p>}
+    <div className="recap-panes">
+      <div className="recap-pane">
+        <label>{t("Clinician-approved instructions")}
+          <textarea rows={6} maxLength={1500} required disabled={disabled} value={instructions} onChange={(event) => {
+            setInstructions(event.target.value);
+            setSummary("");
+          }} />
+        </label>
+        <label>{t("Follow-up date")}<input type="date" value={date} disabled={disabled} onChange={(event) => setDate(event.target.value)} /></label>
+        <label>{t("Clinic contact")}<input type="text" required maxLength={200} value={contact} disabled={disabled}
+          onChange={(event) => setContact(event.target.value)} /></label>
+      </div>
+      <div className="recap-pane recap-pane--patient">
+        <label>{t("Patient recap in")} {language}
+          <textarea rows={9} maxLength={1500} disabled={disabled} value={summary} lang={patientLocale}
+            onChange={(event) => setSummary(event.target.value)} />
+        </label>
+        <p className="hint">{t("Leave the patient recap blank to draft it from the instructions. Review the result before sharing.")}</p>
+      </div>
+    </div>
+    <div className="action-bar">
+      {status ? <p role="status" className="spacer">{t(status)}</p> : <span className="spacer" />}
+      <button type="submit" className="secondary" disabled={disabled || !changed}>{t("Save recap draft")}</button>
+      {current && !current.shared && <button type="button" disabled={disabled || changed || !summary.trim()} onClick={() => void submit("share")}>
+        {t("Approve and share revision")} {current.revision}</button>}
+    </div>
   </form>;
 }

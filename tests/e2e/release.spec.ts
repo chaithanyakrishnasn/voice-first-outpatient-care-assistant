@@ -35,7 +35,7 @@ test("rehearses intake, briefing with record lookup, and recap with booking", { 
   const clinician = await browser.newPage({ baseURL });
   try {
     await signIn(page, "asha");
-    await page.getByRole("link", { name: "Check in for follow-up consultation" }).click();
+    await page.getByRole("link", { name: "Check in", exact: true }).click();
     const editor = page.getByLabel("Editable transcript");
     const opening = "నాకు cough ఉంది. Fever గురించి తెలియదు.";
     if (textOnly) {
@@ -81,14 +81,14 @@ test("rehearses intake, briefing with record lookup, and recap with booking", { 
     await expect(clinician.getByText("Recap shared with the patient.")).toBeVisible();
 
     await page.goto("/patient");
-    await page.getByRole("link", { name: "Visit recap and appointments · Follow-up consultation" }).click();
+    await page.getByRole("link", { name: "View recap and appointments" }).click();
     await page.getByLabel("Speaking language").selectOption("en-IN");
     await send(page, "Read my visit instructions and book a follow-up with the same doctor next Friday afternoon.", "Send request");
     await expect(page.getByText(recap, { exact: false })).toBeVisible();
     await page.getByRole("button", { name: "Play full recap" }).click();
     await expect(page.getByText("Audio is unavailable. The reply text is still visible.")).toBeVisible();
     await page.getByRole("button", { name: /^1\./u }).click();
-    await expect(page.getByRole("button", { name: "Confirm appointment change" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Confirm (booking|reschedule|cancellation)/ })).toBeVisible();
     await expect(page.getByText(/Confirm this appointment change.*IST.*Dr\. Dev Kumar.*Demo Clinic/su)).toBeVisible();
     if (textOnly) await editor.fill("yes");
     else {
@@ -102,7 +102,7 @@ test("rehearses intake, briefing with record lookup, and recap with booking", { 
 
     // Leave the demo slot available for the next clean rehearsal.
     await page.getByRole("button", { name: "Cancel appointment", exact: true }).click();
-    await page.getByRole("button", { name: "Confirm appointment change" }).click();
+    await page.getByRole("button", { name: /Confirm (booking|reschedule|cancellation)/ }).click();
     await expect(page.getByText(/Appointment cancelled\. WB-/u)).toBeVisible();
   } finally {
     await nurse.close();

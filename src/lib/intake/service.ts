@@ -88,3 +88,14 @@ export async function reviewClinicalDraft(actor: Actor, intakeId: string, input:
   }
   return { status: 409 } as const;
 }
+
+export async function intakeReceipts(actor: Actor, patientId: string, encounterIds: string[]) {
+  if (actor.role !== "patient" && actor.role !== "caregiver") return [];
+  const actorRole = actor.role;
+  const allowed = (await Promise.all(encounterIds.map(async (encounterId) =>
+    await patientVisit({ actorId: actor._id, actorRole, patientId, encounterId }, "intake") ? encounterId : null,
+  ))).filter((id) => id !== null);
+  return collection("intakeSubmissions").find({ actorId: actor._id, patientId, encounterId: { $in: allowed } })
+    .project<{ _id: string; encounterId: string; submittedAt: Date }>({ encounterId: 1, submittedAt: 1 })
+    .sort({ submittedAt: -1 }).toArray();
+}

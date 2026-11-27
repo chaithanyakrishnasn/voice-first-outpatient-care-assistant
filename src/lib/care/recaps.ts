@@ -1,3 +1,4 @@
+import { patientVisit, type PatientVisitScope } from "./access";
 import { collection, type Actor } from "../data";
 import { staffEncounter } from "../intake/service";
 import { interpretTurn, ProviderUnavailable } from "../voice/providers";
@@ -81,4 +82,9 @@ export async function sharedRecap(patientId: string, encounterId?: string) {
     encounterId: encounter._id, encounterDate: encounter.date.toISOString(), revision: draft.revision,
     locale: draft.locale, summary: draft.summary, followUpDate: draft.followUpDate, contact: draft.contact,
   } satisfies RecapView : undefined;
+}
+
+export async function visitRecapForPatient(scope: PatientVisitScope) {
+  if (scope.actorRole !== "patient" || !await patientVisit(scope, "records")) return undefined;
+  return sharedRecap(scope.patientId, scope.encounterId);
 }

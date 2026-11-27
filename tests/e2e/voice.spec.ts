@@ -47,6 +47,14 @@ test("reviews a mixed-language transcript and resumes the same decision after a 
     await other.close();
   }
 
+  const stalePage = await page.context().newPage();
+  await stalePage.setViewportSize({ width: 320, height: 760 });
+  await stalePage.goto(page.url());
+  const active = stalePage.getByRole("heading", { name: "Current review" });
+  await expect(active).toBeVisible();
+  const staleEditor = stalePage.getByLabel("Editable transcript");
+  expect((await active.boundingBox())!.y).toBeLessThan((await staleEditor.boundingBox())!.y);
+  await staleEditor.fill("Unsaved wording");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await editor.fill(`${corrected} I am still unsure.`);
   await page.getByRole("button", { name: "Review revision" }).click();
@@ -56,6 +64,12 @@ test("reviews a mixed-language transcript and resumes the same decision after a 
     data: { requestId: randomUUID(), decision: "confirm", decisionId: initial.decisionId, revision: 1 },
   });
   expect(stale.status()).toBe(409);
+  await stalePage.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(stalePage.getByRole("button", { name: "Confirm", exact: true })).toBeDisabled();
+  await stalePage.getByRole("button", { name: "Refresh review" }).click();
+  await expect(stalePage.getByText("Review 2")).toBeVisible();
+  await expect(staleEditor).toHaveValue("Unsaved wording");
+  await stalePage.close();
   await editor.fill("అవును");
   await page.getByRole("button", { name: "Send spoken or typed decision" }).click();
   await expect(page.getByText("అభ్యాస సమీక్ష నిర్ధారించబడింది.")).toBeVisible();

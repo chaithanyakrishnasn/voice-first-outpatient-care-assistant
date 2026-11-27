@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { MongoClient } from "mongodb";
+import type { CareTeamQuestion } from "../../src/lib/records/types";
 import type { Account, Grant, Slot } from "../../src/lib/data";
 
 const password = process.env.DEMO_ACCOUNT_PASSWORD ?? "";
@@ -26,7 +27,10 @@ test("reads available records, flags pending reports and confirms prescription a
   test.setTimeout(60_000);
   try {
     await signIn(page, "asha");
-    await page.getByRole("link", { name: "Records and prescriptions · Follow-up consultation" }).click();
+    await page.getByRole("link", { name: "Browse all records" }).click();
+    await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("pending");
+    await expect(page.getByRole("link", { name: "Pending laboratory report" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Prior prescription" })).toHaveCount(0);
     const editor = page.getByLabel("Editable transcript");
     async function ask(text: string) {
       await editor.fill(text);
@@ -72,6 +76,28 @@ test("reads available records, flags pending reports and confirms prescription a
     await expect(item).toBeVisible();
     await expect(item.getByRole("link", { name: "Recent prescription" })).toHaveAttribute("href", "/documents/asha-rx-current");
     await expect(item.getByRole("link", { name: "Prior prescription" })).toHaveAttribute("href", "/documents/asha-rx-prior");
+
+    await page.goto("/patient");
+    await page.getByText("Questions for your care team", { exact: true }).click();
+    const receipt = page.getByRole("listitem").filter({ hasText: uniqueQuestion });
+    await expect(receipt.getByText("Sent", { exact: true })).toBeVisible();
+
+    const acknowledgement = nurse.waitForResponse((response) => response.url().endsWith("/api/questions/asha-current"));
+    await item.getByRole("button", { name: "Acknowledge" }).click();
+    const result = await acknowledgement;
+    expect(result.status()).toBe(200);
+    await expect(item.getByText("Acknowledged by the care team")).toBeVisible();
+    const question = await db.collection<CareTeamQuestion>("careTeamQuestions").findOne({ text: uniqueQuestion });
+    expect(question?.acknowledgement?.actorId).toBe("nurse-anita");
+    const body = { questionId: question?._id };
+    const options = { headers: { Origin: baseURL! }, data: body };
+    expect((await page.request.post("/api/questions/asha-current", options)).status()).toBe(404);
+    expect((await nurse.request.post("/api/questions/ravi-current", options)).status()).toBe(404);
+    const retry = await nurse.request.post("/api/questions/asha-current", options);
+    expect(await retry.json()).toEqual({ acknowledgedAt: question?.acknowledgement?.date.toISOString() });
+    await page.reload();
+    await page.getByText("Questions for your care team", { exact: true }).click();
+    await expect(receipt.getByText("Acknowledged by the care team")).toBeVisible();
 
     await db.collection("medicationReminders").updateOne({ patientId: "asha", medication: "Demo medicine B" }, { $set: { startsOn: "2020-01-01" } });
     await page.goto("/patient");

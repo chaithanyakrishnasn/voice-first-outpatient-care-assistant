@@ -47,7 +47,7 @@ test("shares the latest recap and commits appointment changes only after confirm
     await expect(clinician.getByText("Recap shared with the patient.")).toBeVisible();
 
     await signIn(page, "asha");
-    await page.getByRole("link", { name: "Visit recap and appointments · Follow-up consultation" }).click();
+    await page.getByRole("link", { name: "View recap and appointments" }).click();
     const editor = page.getByLabel("Editable transcript");
     await editor.fill("Read my visit instructions and book a follow-up with the same doctor next Friday afternoon.");
     await page.getByRole("button", { name: "Send request" }).click();
@@ -83,13 +83,25 @@ test("shares the latest recap and commits appointment changes only after confirm
     const primarySlot = options[0].id;
     const alternateSlot = options[1].id;
     await page.getByRole("button", { name: /^1\./u }).click();
-    const finalConfirmation = page.getByRole("button", { name: "Confirm appointment change" });
+    const finalConfirmation = page.getByRole("button", { name: /Confirm (booking|reschedule|cancellation)/ });
     await expect(finalConfirmation).toBeVisible();
     const booked = await confirm(page.request, api);
     const reference = booked.result.appointmentResult.reference;
     const duplicate = await (await post(page.request, `${api}/turns`, booked.payload)).json();
     expect(duplicate.appointmentResult.reference).toBe(reference);
     expect((await snapshot()).appointments).toMatchObject([{ id: reference, slot: { id: primarySlot } }]);
+    const portal = await page.context().newPage();
+    try {
+      await portal.goto("/patient");
+      const appointment = portal.getByRole("heading", { name: "Next appointment" }).locator("..");
+      await expect(appointment.getByText("Dr. Dev Kumar · Demo Clinic")).toBeVisible();
+      await expect(appointment.locator("time")).toContainText("IST");
+      await appointment.getByRole("link", { name: "Manage appointment" }).click();
+      await expect(portal).toHaveURL(/#upcoming-appointments$/u);
+      await expect(portal.getByRole("button", { name: "Cancel appointment" })).toBeVisible();
+    } finally {
+      await portal.close();
+    }
     await clinician.goto("/clinician");
     await expect(clinician.getByText("Demo Clinic · Booked", { exact: true })).toHaveCount(2);
 

@@ -36,7 +36,7 @@ Rerun `npm run seed` to initialize indexes when upgrading a Phase 0 demo databas
 
 ## Patient check-in and staff handoff
 
-1. Sign in as Asha and choose **Check in for follow-up consultation**. Describe the reason for the visit. Answer the onset question if prompted. You can say that you do not remember.
+1. Sign in as Asha and choose **Check in** on the **Follow-up consultation** card. Describe the reason for the visit. Answer the onset question if prompted. You can say that you do not remember.
 2. Read the intake or play it aloud. Choose **Edit** to target a detail, or send a correction such as “It started the night before last.” Choose **Confirm and send** for the reviewed version.
 3. Sign in as Anita and open **Nurse handoff** for that encounter. The note shows the current structured details alongside the original-language transcript and its generated wording when available.
 4. Sign in as Dr. Dev and open **Clinician briefing**. Follow the dated source links, review the clinical draft, save edits as a revision, and approve the exact saved revision.
@@ -55,14 +55,14 @@ Translation uses the patient and staff account language preferences. In the seed
 ## Visit recaps and appointments
 
 1. In Dr. Dev’s clinician briefing, open **Prepare visit recap**. Enter the concise approved instructions and the clinic contact. Add a follow-up date when one was recorded. Save the draft, review the patient-language text, and approve that revision to share it. If automatic translation is unavailable, enter the reviewed patient-language text manually.
-2. In Asha’s patient portal, open **Visit recap and appointments** for the encounter. Try “Read my visit instructions and book a follow-up with the same doctor next Friday afternoon.” Use the playback controls for the full recap, date, contact, or appointment options.
+2. In Asha’s patient portal, choose **View recap and appointments** on the visit card. Try “Read my visit instructions and book a follow-up with the same doctor next Friday afternoon.” Use the playback controls for the full recap, date, contact, or appointment options. After booking, find the confirmed time in **Care updates**.
 3. Pick an option, review the exact IST date and time, clinician, and location, then confirm. The reference appears in the conversation and the appointment appears in both workspaces. Reschedule or cancel an upcoming appointment from the same screen.
 
 A saved edit withdraws the prior recap until the current revision is approved and shared. Appointment writes require an Atlas deployment or a local MongoDB replica set. The booking tests use two patients to exercise a competing slot and check that a failed reschedule retains the original appointment. For fresh future demo slots, seed a new dedicated demo database.
 
 ## Personal records, reminders, and caregiver access
 
-- In Asha’s **Records and prescriptions** for the follow-up visit, use **This visit’s report** to see a pending report. Ask for the follow-up section of the last visit note to see a dated excerpt. Use **Replay latest reply** for playback.
+- In Asha’s portal, **Recent records** shows up to three records with their dates and any pending status. Choose **Browse all records** to filter the full list by visit, type, or status. Use **This visit’s report** to see a pending report. Ask for the follow-up section of the last visit note to see a dated excerpt. Use **Replay latest reply** for playback.
 - Choose **Latest prescription** and select **Demo medicine B**. Review and confirm the documented daily schedule. **Medication reminders** in the patient portal shows the next occurrence or marks it due according to clinic time.
 - Ask for **Demo medicine A** to see the two conflicting fictional prescriptions. Review or edit the question and send it to the assigned visit’s **Care-team inbox**. A report interpretation request can also be sent with the relevant record attached.
 - Sign in as Meera and select Asha. The caregiver workspace lists check-in, appointment, and record actions permitted by the active grant. Staff see caregiver submissions as observations attributed to the caregiver.
@@ -76,3 +76,7 @@ The [release and demo runbook](docs/release-demo.md) has the preflight, three-st
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. For browser tests, install Chromium with `npx playwright install chromium`. Export the connection settings and demo password for a dedicated test database on Atlas or a MongoDB replica set, then run `npm run seed` and `npm run test:e2e`. Playwright starts its own server on port 3100. Set `WISPRBOT_E2E_PRODUCTION=1` after building to test the production app and verify restart recovery. It uses a fake microphone and deterministic Wispr and Gemini responses. Vitest also exercises mocked Gemini and Google playback responses. Confirm speech quality manually with fictional Telugu–English, Malayalam, and Indian English examples when live credentials are available.
 
 See the [implementation roadmap](docs/implementation-plan.md) and [architecture guide](docs/architecture.md) for project scope and contracts.
+
+## Role workspaces and follow-through
+
+Every workspace shares a header with the signed-in role, a primary navigation (the workspace home and **Voice practice**), the interface language, and sign-out. The patient portal leads with the selected visit and its next step, then shows **Care updates** (next appointment, medication reminders, questions, and check-in receipts) beside **Recent records**. Older visits stay under **Other visits**. The caregiver workspace lists supported patients on the left and shows the active grant scopes for the selected patient. Nurse and clinician workspaces show the assigned-encounter queue on the left with intake status, and the selected encounter's tools, records, and (for clinicians) the day-grouped schedule on the right. Voice screens read top to bottom: the conversation, the current review step, then the editable transcript. Follow-up and record surfaces keep their shortcuts, appointments, and record browser in a side panel. Light and dark themes follow the system setting. The interface language selector supports Telugu, Malayalam, and Indian English and is separate from the workflow speech language. Check-in receipts are visible to the sender. Patients can track their own care-team questions in the portal, and assigned staff can acknowledge receipt from the encounter inbox.

@@ -1,8 +1,10 @@
 "use client";
 
+import { useUi } from "../ui-language";
 import { useState, type FormEvent } from "react";
 
 export default function LoginForm() {
+  const { t } = useUi();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -32,10 +34,10 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={signIn}>
-      <label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required /></label>
-      <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={256} required /></label>
-      {error && <p role="alert" className="error">{error}</p>}
-      <button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      <label>{t("Email")}<input name="email" type="email" autoComplete="username" maxLength={254} required /></label>
+      <label>{t("Password")}<input name="password" type="password" autoComplete="current-password" maxLength={256} required /></label>
+      {error && <p role="alert" className="error">{t(error)}</p>}
+      <button disabled={busy}>{busy ? t("Signing in…") : t("Sign in")}</button>
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import { useUi } from "../../ui-language";
 import { translatedSentences } from "../../../lib/consultation/sentences";
 import type { Exchange } from "../../../lib/voice/contracts";
 
@@ -7,6 +8,7 @@ export default function ConsultationHistory({ exchanges, disabled, replay, corre
   replay: (responseId: string, sentence?: number) => void;
   correct: (exchange: Exchange) => void;
 }) {
+  const { t } = useUi();
   const turns = new Map<string, Exchange[]>();
   for (const exchange of exchanges) {
     const turnId = exchange.reply.consultation?.turnId;
@@ -17,34 +19,36 @@ export default function ConsultationHistory({ exchanges, disabled, replay, corre
       const active = history.findLast(({ reply }) => reply.consultation?.status === "translated" || reply.consultation?.status === "unclear");
       const latest = history.at(-1)!;
       const turn = (active ?? latest).reply.consultation!;
-      return <li key={turn.turnId}>
-        <strong>{turn.speaker === "patient" ? "Patient" : "Clinician"}</strong>
-        <p lang={turn.sourceLocale}><strong>Reviewed source</strong> {turn.originalText}</p>
-        {active ? <>
-          <p lang={active.reply.locale}><strong>{turn.status === "translated" ? "Translation" : "Needs staff review"}</strong> {active.reply.replyText}</p>
-          <div className="voice-actions">
-            {turn.status === "translated" && <button type="button" className="secondary" disabled={disabled}
-              onClick={() => replay(active.reply.responseId)}>Replay translation</button>}
-            <button type="button" className="secondary" disabled={disabled} onClick={() => correct(active)}>Correct this turn</button>
-          </div>
-          {turn.status === "translated" && <ol aria-label="Translation sentences" className="sentence-list">
-            {translatedSentences(active.reply.replyText, active.reply.locale).map((sentence, index) => <li key={index}>
-              <span lang={active.reply.locale}>{sentence}</span>
-              <button type="button" className="secondary" disabled={disabled}
-                onClick={() => replay(active.reply.responseId, index)}>Replay sentence {index + 1}</button>
-            </li>)}
-          </ol>}
-        </> : <p>{turn.status === "cancelled" ? "Staff took over this turn." : "Waiting for source confirmation."}</p>}
-        {latest.reply.consultation?.status === "review" && active && <p lang={latest.reply.locale}>
-          <strong>Pending correction</strong> {latest.reply.replyText}
+      return <li key={turn.turnId} className="consultation-turn">
+        <span className="turn-speaker">{turn.speaker === "patient" ? t("Patient") : t("Clinician")}</span>
+        <div className="turn-pair">
+          <p lang={turn.sourceLocale} className="turn-source"><strong>{t("Reviewed source")}</strong>{turn.originalText}</p>
+          {active ? <p lang={active.reply.locale} className="turn-translation">
+            <strong>{turn.status === "translated" ? t("Translation") : t("Needs staff review")}</strong>{active.reply.replyText}
+          </p> : <p className="turn-translation">{turn.status === "cancelled" ? t("Staff took over this turn.") : t("Waiting for source confirmation.")}</p>}
+        </div>
+        {active && <div className="voice-actions">
+          {turn.status === "translated" && <button type="button" className="secondary small" disabled={disabled}
+            onClick={() => replay(active.reply.responseId)}><span aria-hidden="true">▶</span>{t("Replay translation")}</button>}
+          <button type="button" className="ghost small" disabled={disabled} onClick={() => correct(active)}>{t("Correct this turn")}</button>
+        </div>}
+        {active && turn.status === "translated" && <ol aria-label={t("Translation sentences")} className="sentence-list">
+          {translatedSentences(active.reply.replyText, active.reply.locale).map((sentence, index) => <li key={index}>
+            <span lang={active.reply.locale}>{sentence}</span>
+            <button type="button" className="ghost small" disabled={disabled}
+              onClick={() => replay(active.reply.responseId, index)}>{t("Replay sentence")} {index + 1}</button>
+          </li>)}
+        </ol>}
+        {latest.reply.consultation?.status === "review" && active && <p lang={latest.reply.locale} className="callout">
+          <strong>{t("Pending correction")}</strong> {latest.reply.replyText}
         </p>}
         {(history.some(({ generatedText }) => generatedText) || history.length > 1) && <details>
-          <summary>Turn history</summary>
+          <summary>{t("Turn history")}</summary>
           <ol className="item-list">
             {history.map(({ requestId, reply, generatedText }) => <li key={requestId}>
-              <strong>Revision {reply.consultation!.revision} · {reply.consultation!.status}</strong>
+              <strong>{t("Revision")} {reply.consultation!.revision} · {t(reply.consultation!.status)}</strong>
               <p lang={reply.locale}>{reply.replyText}</p>
-              {generatedText && <p lang={reply.consultation!.sourceLocale}><strong>Generated transcript</strong> {generatedText}</p>}
+              {generatedText && <p lang={reply.consultation!.sourceLocale}><strong>{t("Generated transcript")}</strong> {generatedText}</p>}
             </li>)}
           </ol>
         </details>}

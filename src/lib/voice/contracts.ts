@@ -72,6 +72,8 @@ export interface ConversationReply {
   recordGuards?: RecordGuard[];
   canSetReminder?: boolean;
   recordAction?: "reminder" | "question";
+  appointmentAction?: AppointmentReceipt["kind"];
+  appointmentConflict?: true;
   appointmentResult?: Omit<AppointmentReceipt, "_id" | "patientId">;
   consultation?: ConsultationTurn;
   submittedIntakeId?: string;

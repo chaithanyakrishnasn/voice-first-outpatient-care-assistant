@@ -6,7 +6,9 @@ async function assignedEncounterIds(staffId: string) {
   return assignments.map(({ encounterId }) => encounterId);
 }
 
-export async function getWorkspace(actor: Actor, requestedPatientId?: string, requestedEncounterId?: string) {
+export async function getWorkspace(
+  actor: Actor, requestedPatientId?: string, requestedEncounterId?: string, options?: { recentPatientRecords?: boolean },
+) {
   if (isStaff(actor)) {
     const assignedIds = await assignedEncounterIds(actor._id);
     const encounters = await collection("encounters").find({ _id: { $in: assignedIds } }).sort({ date: -1 }).toArray();
@@ -47,20 +49,25 @@ export async function getWorkspace(actor: Actor, requestedPatientId?: string, re
   if (!canRead) for (const encounter of encounters) encounter.reason = "Clinic visit";
   const selectedEncounter = requestedEncounterId ? encounters.find(({ _id }) => _id === requestedEncounterId) : undefined;
   if (requestedEncounterId && !selectedEncounter) return null;
+  const recentPatientRecords = actor.role === "patient" && options?.recentPatientRecords;
   const documents = canRead && selectedPatient
-    ? await listDocuments(selectedPatient._id, selectedEncounter ? [selectedEncounter._id] : encounters.map(({ _id }) => _id), true)
+    ? await listDocuments(
+      selectedPatient._id,
+      selectedEncounter && !recentPatientRecords ? [selectedEncounter._id] : encounters.map(({ _id }) => _id),
+      true, recentPatientRecords ? 3 : undefined,
+    )
     : [];
   return { patients, selectedPatient, selectedEncounter, encounters, documents, patientScopes, schedule: [], confirmedIntakeEncounterIds: [] as string[] };
 }
 
-function listDocuments(patientId: string, encounterIds: string[], patientVisible: boolean) {
+function listDocuments(patientId: string, encounterIds: string[], patientVisible: boolean, limit = 0) {
   return collection("documents").find({
     patientId,
     encounterId: { $in: encounterIds },
     ...(patientVisible ? { patientVisible: true } : {}),
   }).project<{ _id: string; title: string; date: Date; status: string }>({
     title: 1, date: 1, status: 1,
-  }).sort({ date: -1 }).toArray();
+  }).sort({ date: -1, _id: 1 }).limit(limit).toArray();
 }
 
 export async function readDocument(actor: Actor, documentId: string) {

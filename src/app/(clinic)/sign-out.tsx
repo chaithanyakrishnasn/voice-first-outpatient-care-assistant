@@ -1,8 +1,10 @@
 "use client";
 
+import { useUi } from "../ui-language";
 import { useState } from "react";
 
 export default function SignOut() {
+  const { t } = useUi();
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -26,8 +28,8 @@ export default function SignOut() {
 
   return (
     <div>
-      <button className="secondary" onClick={signOut} disabled={busy}>Sign out</button>
-      {error && <p className="error" role="alert">Sign-out failed. Try again.</p>}
+      <button className="secondary" onClick={signOut} disabled={busy}>{t("Sign out")}</button>
+      {error && <p className="error" role="alert">{t("Sign-out failed. Try again.")}</p>}
     </div>
   );
 }
