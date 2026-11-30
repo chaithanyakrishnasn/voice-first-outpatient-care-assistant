@@ -15,10 +15,10 @@ Start at Phase 0 and proceed in order. Each phase lists the expected behavior an
 ## Phase 1 — Voice and workflow foundation
 
 - Add push-to-talk recording, microphone status, editable text, and accessible submit and replay controls. Use Wispr Flow REST for in-app transcription when the organization has API access. Support typed input or Wispr desktop dictation in the same editable field. Preserve both the generated transcript and the reviewed version when in-app transcription was used.
-- Add a server-side Gemini adapter for structured intent, extraction, and translation, and Google Cloud Text-to-Speech playback in Telugu, Malayalam, and Indian English. Show the text while audio loads or when synthesis fails.
+- Add a server-side Gemini adapter for structured intent, extraction, and translation, and Google Cloud Text-to-Speech playback in Hindi, Kannada, and Indian English. Show the text while audio loads or when synthesis fails.
 - Build a LangGraph conversation entry point and typed response contract. Checkpoint by conversation with `MongoDBSaver`. Exercise clarification, pending decisions, and resume through a mock workflow before connecting writes.
 
-**Acceptance.** A mixed Telugu–English turn can be reviewed, edited, submitted, and answered with visible text and replayable audio. Missing Wispr credentials, denied microphone access, or a transcription error leaves the editable input usable. Reloading preserves a pending workflow decision. Provider doubles cover the path without credentials, and live language checks are recorded separately. [Wispr REST quickstart](https://api-docs.wisprflow.ai/rest_api_quickstart) · [Google Cloud speech voices](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd)
+**Acceptance.** A mixed Hindi–English turn can be reviewed, edited, submitted, and answered with visible text and replayable audio. Missing Wispr credentials, denied microphone access, or a transcription error leaves the editable input usable. Reloading preserves a pending workflow decision. Provider doubles cover the path without credentials, and live language checks are recorded separately. [Wispr REST quickstart](https://api-docs.wisprflow.ai/rest_api_quickstart) · [Google Cloud speech voices](https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd)
 
 ## Phase 2 — Intake, spoken correction, and staff handoff
 
@@ -28,7 +28,7 @@ Start at Phase 0 and proceed in order. Each phase lists the expected behavior an
 
 **Workflow 3 — Nurse handoff and clinician briefing.** Present the confirmed intake in the nurse’s encounter queue. In the clinician view, show current statements alongside the last visit, recorded allergies, and recent prescriptions or reports. Link each sourced item to its record and date. Let the clinician review, edit, and approve the current draft before saving it as a clinical note.
 
-**Acceptance.** A Telugu-speaking patient can correct the onset and confirm the second readback. An earlier version cannot be submitted after an edit. “I don’t know if I had a fever” survives transcription review, extraction, and handoff as uncertainty. The clinician can open each cited source and approve the exact revision reviewed.
+**Acceptance.** A Hindi-speaking patient can correct the onset and confirm the second readback. An earlier version cannot be submitted after an edit. “I don’t know if I had a fever” survives transcription review, extraction, and handoff as uncertainty. The clinician can open each cited source and approve the exact revision reviewed.
 
 ## Phase 3 — During-consultation translation and staff lookup
 
@@ -36,7 +36,7 @@ Start at Phase 0 and proceed in order. Each phase lists the expected behavior an
 
 **Workflow 5 — Staff voice search.** Resolve requests such as “open the report from the last visit” within the patient record currently in view. Filter by document type, visit, and date. Ask for a choice when several records fit, open the authorized selection, and retain a scoped reference for “show the last one again.”
 
-**Acceptance.** Patient and clinician can exchange and replay turns across Telugu and English or Malayalam. Correcting a turn replaces its active translation and preserves its history. Staff can disambiguate two reports, open the selected report, and switch patients without carrying a stale reference into the new context.
+**Acceptance.** Patient and clinician can exchange and replay turns across Hindi and English or Kannada. Correcting a turn replaces its active translation and preserves its history. Staff can disambiguate two reports, open the selected report, and switch patients without carrying a stale reference into the new context.
 
 ## Phase 4 — Approved recap and appointment changes
 
@@ -63,11 +63,11 @@ Start at Phase 0 and proceed in order. Each phase lists the expected behavior an
 Use the [release and demo runbook](release-demo.md) for setup, commands, and the verification record.
 
 1. Initialize the dedicated demo Atlas database and run the fixture seed. Verify the demo roles, source documents, and available slots. Confirm provider access and note whether Wispr REST or editable dictation will be used.
-2. **Patient to nurse.** Sign in as the patient, enter a Telugu or Telugu–English concern, answer a follow-up, correct the spoken onset, and confirm the revised draft. Open the nurse workspace and show the confirmed note and transcript.
+2. **Patient to nurse.** Sign in as the patient, enter a Hindi or Hindi–English concern, answer a follow-up, correct the spoken onset, and confirm the revised draft. Open the nurse workspace and show the confirmed note and transcript.
 3. **Staff lookup and briefing.** Open the assigned encounter as the clinician, ask for a previous report, resolve any ambiguity, and open the selected document. Review the briefing and follow its dated source links. Review and share the recap for the next step.
 4. **Recap and booking.** Return to the patient portal, replay the shared instructions, and request a follow-up with the same clinician. Read the exact slot back, confirm it through reviewed voice input, and show the booking reference and updated staff schedule.
 5. Run the full acceptance suite against a clean fixture set. Record any provider paths exercised through doubles or editable dictation, the live language cases verified, and any unresolved defects.
 
-Use Vitest for validation, permissions, workflow state, and booking behavior. Use Playwright for the ten numbered workflows and the three connected demo stories. Include direct-access denials, stale approvals, restart recovery, concurrent confirmations, provider timeouts, microphone denial, and text fallback. Have bilingual reviewers verify mixed-language speech, corrections, negation, uncertainty, dates, and Malayalam playback live with fictional examples before marking those speech paths verified.
+Use Vitest for validation, permissions, workflow state, and booking behavior. Use Playwright for the ten numbered workflows and the three connected demo stories. Include direct-access denials, stale approvals, restart recovery, concurrent confirmations, provider timeouts, microphone denial, and text fallback. Have bilingual reviewers verify mixed-language speech, corrections, negation, uncertainty, dates, and Kannada playback live with fictional examples before marking those speech paths verified.
 
 **Acceptance.** All ten workflow checks pass, and the three demo stories run from a clean fixture set. The demo record identifies the verified live speech paths and the editable fallback used for any pending Wispr integration.

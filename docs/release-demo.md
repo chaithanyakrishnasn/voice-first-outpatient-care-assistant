@@ -11,8 +11,8 @@ Run the demo with fictional records. Use a fresh dedicated Atlas database or a l
 
 ## Rehearse the three stories
 
-1. **Patient to nurse.** Sign in as Asha and choose **Check in** on the **Follow-up consultation** card. Enter “నాకు cough ఉంది. Fever గురించి తెలియదు.” Answer the onset prompt with “I don’t remember.” Correct the readback with “It started the night before last,” then choose **Confirm and send**. In Anita’s **Nurse handoff** for the same visit, show the corrected onset, the uncertainty about fever, and the original-language transcript.
-2. **Staff lookup and briefing.** Sign in as Dr. Dev and open **Search patient records by voice** in the same encounter. Ask “Open the report from the last visit,” choose **Laboratory report B** from the two matches, and open it. In **Clinician briefing**, show the dated links to the prior visit and source documents. Open **Prepare visit recap**, enter fictional clinician-approved instructions, review the Telugu recap, and share that revision. Enter the reviewed Telugu text manually if Gemini is unavailable.
+1. **Patient to nurse.** Sign in as Asha and choose **Check in** on the **Follow-up consultation** card. Enter “मुझे cough है। मुझे पता नहीं कि बुखार था या नहीं।” Answer the onset prompt with “I don’t remember.” Correct the readback with “It started the night before last,” then choose **Confirm and send**. In Anita’s **Nurse handoff** for the same visit, show the corrected onset, the uncertainty about fever, and the original-language transcript.
+2. **Staff lookup and briefing.** Sign in as Dr. Dev and open **Search patient records by voice** in the same encounter. Ask “Open the report from the last visit,” choose **Laboratory report B** from the two matches, and open it. In **Clinician briefing**, show the dated links to the prior visit and source documents. Open **Prepare visit recap**, enter fictional clinician-approved instructions, review the Hindi recap, and share that revision. Enter the reviewed Hindi text manually if Gemini is unavailable.
 3. **Recap and booking.** Return to Asha’s patient portal, where the visit card shows **Check-in sent**, and choose **View recap and appointments**. Ask “Read my visit instructions and book a follow-up with the same doctor next Friday afternoon.” Review the shared instructions and source visit. Choose a slot and review the exact date, IST time, clinician, and location. Confirm with a reviewed “yes” or the confirmation button. Show the booking reference in Asha’s conversation, the next appointment in **Care updates**, and the booked slot in Dr. Dev’s schedule.
 
 ## Run release checks
@@ -44,12 +44,14 @@ For a clean rehearsal of just the connected demo, switch to a fresh demo databas
 
 Use fictional examples and record the reviewer, date, result, and input path.
 
-- **Wispr REST.** Record mixed Telugu–English speech, a correction, a negation, and uncertainty. Compare the generated transcript with the reviewed text. Use the editable field for any unverified transcription path.
-- **Gemini.** Confirm both directions of a Telugu consultation with English or Malayalam. Compare the translated wording to the original, especially names, dates, negation, and uncertainty.
-- **Google Cloud Text-to-Speech.** Listen to a Telugu recap, Malayalam sentence replay, and Indian English appointment readback. Verify the language and dates with a bilingual reviewer.
+- **Wispr REST.** Record mixed Hindi–English speech, a correction, a negation, and uncertainty. Compare the generated transcript with the reviewed text. Use the editable field for any unverified transcription path.
+- **Gemini.** Confirm both directions of a Hindi consultation with English or Kannada. Compare the translated wording to the original, especially names, dates, negation, and uncertainty.
+- **Google Cloud Text-to-Speech.** Listen to a Hindi recap, Kannada sentence replay, and Indian English appointment readback. Verify the language and dates with a bilingual reviewer.
 - **Atlas.** Run preflight and the three stories against the dedicated Atlas database. Verify the confirmed intake, shared recap, and appointment in the staff views.
 
 ## Verification record
+
+**30 November 2026 · Hindi and Kannada rollout.** Lint, type checking, the production build, 12 unit tests, and all 19 production Playwright tests passed. The connected demo also passed with typed input and visible readbacks on fresh fixtures. The running demo’s language preferences were migrated in place. Live Hindi and Kannada transcription, translation, and playback remain pending provider credentials.
 
 **26 November 2026 · local production build.** A clean dependency install, lint, type checking, build, and 11 Vitest tests passed. The production Playwright suite passed all 15 tests on a disposable MongoDB replica set. The connected rehearsal passed on fresh fixtures with speech doubles and again with typed input and visible readbacks.
 

@@ -15,4 +15,17 @@ describe("appointment date windows", () => {
     expect(validIsoDate("2026-02-30")).toBe(false);
     expect(slotWindow({ kind: "reschedule", date: "2026-02-30" })).toBeNull();
   });
+
+  it("reads Hindi and Kannada dates and leaves ambiguous Hindi dates for clarification", () => {
+    const now = new Date("2026-11-30T08:00:00Z");
+    expect(appointmentIntent("शुक्रवार दोपहर अपॉइंटमेंट बुक करें", now)).toMatchObject({
+      kind: "book", date: "2026-12-04", period: "afternoon",
+    });
+    expect(appointmentIntent("೪ ಡಿಸೆಂಬರ್ ೨೦೨೬ ಮಧ್ಯಾಹ್ನ ಬುಕ್ ಮಾಡಿ", now)).toMatchObject({
+      kind: "book", date: "2026-12-04", period: "afternoon",
+    });
+    const ambiguous = appointmentIntent("कल दोपहर बुक करें", now);
+    expect(ambiguous).toMatchObject({ kind: "book", dateNeedsClarification: true });
+    expect(slotWindow(ambiguous!, now)).toBeNull();
+  });
 });

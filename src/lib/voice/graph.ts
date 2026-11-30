@@ -24,17 +24,17 @@ const copy = {
     confirmed: "Practice review confirmed.",
     cancelled: "Practice review cancelled.",
   },
-  "te-IN": {
-    clarification: "దయచేసి మరిన్ని వివరాలు ఇవ్వండి లేదా ఈ అభ్యాసాన్ని రద్దు చేయండి.",
-    edit: "వివరాలు జోడించండి లేదా సవరించండి", cancel: "రద్దు చేయండి",
-    confirmed: "అభ్యాస సమీక్ష నిర్ధారించబడింది.",
-    cancelled: "అభ్యాస సమీక్ష రద్దు చేయబడింది.",
+  "hi-IN": {
+    clarification: "कुछ और विवरण दें या इस अभ्यास संदेश को रद्द करें।",
+    edit: "विवरण जोड़ें या संपादित करें", cancel: "रद्द करें",
+    confirmed: "अभ्यास की समीक्षा की पुष्टि हो गई।",
+    cancelled: "अभ्यास की समीक्षा रद्द हो गई।",
   },
-  "ml-IN": {
-    clarification: "കൂടുതൽ വിവരങ്ങൾ നൽകുക അല്ലെങ്കിൽ ഈ പരിശീലന ഘട്ടം റദ്ദാക്കുക.",
-    edit: "വിവരം ചേർക്കുക അല്ലെങ്കിൽ തിരുത്തുക", cancel: "റദ്ദാക്കുക",
-    confirmed: "പരിശീലന അവലോകനം സ്ഥിരീകരിച്ചു.",
-    cancelled: "പരിശീലന അവലോകനം റദ്ദാക്കി.",
+  "kn-IN": {
+    clarification: "ಇನ್ನಷ್ಟು ವಿವರ ನೀಡಿ ಅಥವಾ ಈ ಅಭ್ಯಾಸದ ಸರದಿಯನ್ನು ರದ್ದುಮಾಡಿ.",
+    edit: "ವಿವರ ಸೇರಿಸಿ ಅಥವಾ ತಿದ್ದಿ", cancel: "ರದ್ದುಮಾಡಿ",
+    confirmed: "ಅಭ್ಯಾಸದ ಪರಿಶೀಲನೆ ದೃಢೀಕರಿಸಲಾಗಿದೆ.",
+    cancelled: "ಅಭ್ಯಾಸದ ಪರಿಶೀಲನೆ ರದ್ದಾಗಿದೆ.",
   },
 } satisfies Record<Locale, Record<string, string>>;
 
@@ -90,7 +90,7 @@ export function createPracticeGraph(checkpointer: BaseCheckpointSaver, interpret
     if (turn.personalScope) return { exchanges: [await personalRecordExchange(turn, exchanges)] };
     if (turn.careScope) {
       const lastRecapId = exchanges.findLast(({ reply }) => reply.recap)?.reply.recap?.encounterId;
-      return { exchanges: [await followUpExchange(turn, undefined, undefined, lastRecapId)] };
+      return { exchanges: [await followUpExchange(turn, exchanges.at(-1), undefined, lastRecapId)] };
     }
     if (turn.consultation) return { exchanges: [
       consultationReview(turn, turn.requestId, turn.consultation.revision),

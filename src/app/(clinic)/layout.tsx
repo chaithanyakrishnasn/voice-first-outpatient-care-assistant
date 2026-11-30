@@ -1,5 +1,6 @@
 import { getUi } from "../ui-server";
 import { LanguageSelector } from "../ui-language";
+import { ThemeSelector } from "../ui-theme";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -27,6 +28,7 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
           <div className="account">
             <span className="account-name">{actor.name}</span>
             <LanguageSelector />
+            <ThemeSelector />
             <SignOut />
           </div>
         </div>

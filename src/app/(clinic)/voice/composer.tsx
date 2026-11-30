@@ -3,13 +3,10 @@
 import type { RefObject } from "react";
 import type { Locale } from "../../../lib/data";
 import { intakeCopy, type IntakeField } from "../../../lib/intake/draft";
+import { languageNames, supportedLocales } from "../../../lib/locales";
 import { maxAudioSeconds, type Speaker } from "../../../lib/voice/contracts";
 import { useUi } from "../../ui-language";
 import type { Conversation, ConversationProps } from "./use-conversation";
-
-export const languages: Record<Locale, string> = {
-  "te-IN": "Telugu", "ml-IN": "Malayalam", "en-IN": "Indian English",
-};
 
 export default function Composer({ c, props, transcriptRef }: {
   c: Conversation; props: ConversationProps; transcriptRef: RefObject<HTMLTextAreaElement | null>;
@@ -52,19 +49,19 @@ export default function Composer({ c, props, transcriptRef }: {
           </select>
         </label> : <label>{t("Speaking language")}
           <select value={locale} disabled={disabled || Boolean(pending) || (props.intake && c.exchanges.length > 0)} onChange={(event) => c.setLocale(event.target.value as Locale)}>
-            {Object.entries(languages).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            {supportedLocales.map((code) => <option key={code} value={code}>{t(languageNames[code])}</option>)}
           </select>
         </label>}
         {practice && !pending && <label>{t("Translate reply to")}
           <select value={c.targetLocale} disabled={disabled} onChange={(event) => c.setTargetLocale(event.target.value as Locale | "")}>
             <option value="">{t("Same language")}</option>
-            {Object.entries(languages).filter(([code]) => code !== locale).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            {supportedLocales.filter((code) => code !== locale).map((code) => <option key={code} value={code}>{t(languageNames[code])}</option>)}
           </select>
         </label>}
       </div>
 
       {consultation && <p role="status" className="speaking-turn">
-        {t("Speaking turn:")} {activeSpeaker === "patient" ? t("Patient") : t("Clinician")} · {languages[inputLocale]}
+        {t("Speaking turn:")} {activeSpeaker === "patient" ? t("Patient") : t("Clinician")} · {t(languageNames[inputLocale])}
       </p>}
 
       {props.microphoneAvailable
@@ -83,7 +80,7 @@ export default function Composer({ c, props, transcriptRef }: {
                 }
               }}>
               <span>{recording && activeSpeaker === value ? t("Stop recording") : value === "patient" ? t("Patient push-to-talk") : t("Clinician push-to-talk")}</span>
-              <span className="lane-language">{languages[c.speakerLocale(value)]}</span>
+              <span className="lane-language">{t(languageNames[c.speakerLocale(value)])}</span>
             </button>)}
           </div>
           : <div className="mic-row">

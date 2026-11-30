@@ -7,6 +7,7 @@ export default function LoginForm() {
   const { t } = useUi();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,11 +34,19 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={signIn}>
+    <form className="login-form" onSubmit={signIn}>
       <label>{t("Email")}<input name="email" type="email" autoComplete="username" maxLength={254} required /></label>
-      <label>{t("Password")}<input name="password" type="password" autoComplete="current-password" maxLength={256} required /></label>
+      <div className="login-field">
+        <label id="login-password-label" htmlFor="login-password">{t("Password")}</label>
+        <div className="login-password">
+          <input id="login-password" name="password" type={showPassword ? "text" : "password"}
+            autoComplete="current-password" maxLength={256} spellCheck={false} autoCapitalize="off" required />
+          <button className="ghost" type="button" aria-controls="login-password" aria-describedby="login-password-label"
+            onClick={() => setShowPassword(!showPassword)}>{t(showPassword ? "Hide" : "Show")}</button>
+        </div>
+      </div>
       {error && <p role="alert" className="error">{t(error)}</p>}
-      <button disabled={busy}>{busy ? t("Signing in…") : t("Sign in")}</button>
+      <button className="login-submit" type="submit" disabled={busy}>{busy ? t("Signing in…") : t("Sign in")}</button>
     </form>
   );
 }

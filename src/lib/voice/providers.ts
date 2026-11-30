@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { TextToSpeechClient } from "@google-cloud/text-to-speech";
 import { z } from "zod";
 import type { Locale } from "../data";
+import type { RecordedLocale } from "../locales";
 import { reviewedTextSchema } from "./contracts";
 
 export class ProviderUnavailable extends Error {}
@@ -12,10 +13,12 @@ const interpretationSchema = z.object({
   translatedText: reviewedTextSchema.nullable(),
 });
 
-const voiceNames: Record<Locale, string> = {
+const voiceNames: Record<RecordedLocale, string> = {
+  "hi-IN": "hi-IN-Chirp3-HD-Aoede",
+  "kn-IN": "kn-IN-Chirp3-HD-Aoede",
+  "en-IN": "en-IN-Chirp3-HD-Aoede",
   "te-IN": "te-IN-Chirp3-HD-Aoede",
   "ml-IN": "ml-IN-Chirp3-HD-Aoede",
-  "en-IN": "en-IN-Chirp3-HD-Aoede",
 };
 
 export function wisprAvailable() {
@@ -32,7 +35,7 @@ export async function transcribeAudio(wav: Buffer, locale: Locale) {
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         audio: wav.toString("base64"),
-        language: primary === "en" ? ["en", "te", "ml"] : [primary, "en"],
+        language: primary === "en" ? ["en", "hi", "kn"] : [primary, "en"],
         context: { app: { type: "ai" } },
       }),
       signal: AbortSignal.timeout(15_000),
@@ -44,12 +47,12 @@ export async function transcribeAudio(wav: Buffer, locale: Locale) {
   }
 }
 
-export async function interpretTurn(reviewedText: string, locale: Locale, targetLocale?: Locale) {
+export async function interpretTurn(reviewedText: string, locale: RecordedLocale, targetLocale?: Locale) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     if (targetLocale && targetLocale !== locale) throw new ProviderUnavailable();
     return {
-      intent: /^(help|unsure|clarify|సహాయం|സഹായം)[.!?]?$/iu.test(reviewedText) ? "clarify" as const : "review" as const,
+      intent: /^(help|unsure|clarify|मदद|सहायता|ಸಹಾಯ)[.!?।]?$/iu.test(reviewedText) ? "clarify" as const : "review" as const,
       extractedText: reviewedText,
       translatedText: null,
     };
@@ -76,7 +79,7 @@ export async function interpretTurn(reviewedText: string, locale: Locale, target
 
 let speechClient: TextToSpeechClient | undefined;
 
-export async function synthesizeSpeech(text: string, locale: Locale) {
+export async function synthesizeSpeech(text: string, locale: RecordedLocale) {
   const projectId = process.env.GOOGLE_CLOUD_PROJECT;
   if (!projectId) throw new ProviderUnavailable();
   try {

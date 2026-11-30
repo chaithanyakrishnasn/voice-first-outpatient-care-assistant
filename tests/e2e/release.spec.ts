@@ -37,7 +37,7 @@ test("rehearses intake, briefing with record lookup, and recap with booking", { 
     await signIn(page, "asha");
     await page.getByRole("link", { name: "Check in", exact: true }).click();
     const editor = page.getByLabel("Editable transcript");
-    const opening = "నాకు cough ఉంది. Fever గురించి తెలియదు.";
+    const opening = "मुझे cough है। मुझे पता नहीं कि बुखार था या नहीं।";
     if (textOnly) {
       await expect(page.getByText("In-app recording is unavailable.", { exact: false })).toBeVisible();
       await editor.fill(opening);
@@ -46,13 +46,13 @@ test("rehearses intake, briefing with record lookup, and recap with booking", { 
       await expect(editor).toHaveValue(opening);
     }
     await page.getByRole("button", { name: "Send reviewed text" }).click();
-    await expect(page.getByText(/ఈ సమస్య ఎప్పుడు మొదలైంది/u)).toBeVisible();
+    await expect(page.getByText(/समस्या कब शुरू हुई/u)).toBeVisible();
     await send(page, "I don't remember.", "Send answer");
     await expect(page.getByText("Review 2")).toBeVisible();
     await send(page, "It started the night before last.", "Send spoken or typed decision");
     await expect(page.getByText("Review 3")).toBeVisible();
     await page.getByRole("button", { name: "Confirm and send" }).click();
-    await expect(page.getByText(/మీరు నిర్ధారించిన వివరాలను/u).first()).toBeVisible();
+    await expect(page.getByText(/आपके पुष्टि किए हुए विवरण/u).first()).toBeVisible();
 
     await signIn(nurse, "anita");
     await nurse.getByRole("listitem").filter({ hasText: "Follow-up consultation" })
@@ -60,7 +60,7 @@ test("rehearses intake, briefing with record lookup, and recap with booking", { 
     const intake = nurse.locator("article").first();
     await expect(intake.locator("dl").getByText("It started the night before last.")).toBeVisible();
     await expect(intake.getByRole("heading", { name: "Original-language transcript" })).toBeVisible();
-    await expect(intake.getByText("నాకు cough ఉంది. Fever గురించి తెలియదు.").first()).toBeVisible();
+    await expect(intake.getByText("मुझे cough है। मुझे पता नहीं कि बुखार था या नहीं।").first()).toBeVisible();
 
     await signIn(clinician, "dev");
     await clinician.getByRole("link", { name: "Search patient records by voice" }).click();
@@ -73,8 +73,8 @@ test("rehearses intake, briefing with record lookup, and recap with booking", { 
     await expect(clinician.getByRole("region", { name: "Prior records" }).getByRole("link", { name: "Staff allergy record" })).toBeVisible();
     await clinician.getByRole("link", { name: "Prepare visit recap" }).click();
     await clinician.getByLabel("Clinician-approved instructions").fill("Contact Demo Clinic for a follow-up visit.");
-    const recap = "తదుపరి సందర్శన కోసం డెమో క్లినిక్‌ను సంప్రదించండి.";
-    await clinician.getByLabel("Patient recap in Telugu").fill(recap);
+    const recap = "अगली मुलाक़ात के लिए डेमो क्लिनिक से संपर्क करें।";
+    await clinician.getByLabel("Patient recap in Hindi").fill(recap);
     await clinician.getByLabel("Clinic contact").fill("Demo Clinic reception");
     await clinician.getByRole("button", { name: "Save recap draft" }).click();
     await clinician.getByRole("button", { name: /Approve and share revision/ }).click();
@@ -124,7 +124,7 @@ test("keeps typed input usable after microphone denial and a provider timeout", 
   await page.getByRole("link", { name: "Open voice practice" }).click();
   await page.getByRole("button", { name: "Start recording" }).click();
   await expect(page.getByText("Microphone access is unavailable. Type or dictate into the transcript field.")).toBeVisible();
-  await page.getByLabel("Speaking language").selectOption("ml-IN");
+  await page.getByLabel("Speaking language").selectOption("kn-IN");
   const editor = page.getByLabel("Editable transcript");
   const text = "I don't know if I had a fever. No cough was reported.";
   await editor.fill(text);

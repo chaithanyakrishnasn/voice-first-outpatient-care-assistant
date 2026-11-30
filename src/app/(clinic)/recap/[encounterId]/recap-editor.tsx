@@ -5,6 +5,7 @@ import { useClientReady } from "../../../../lib/use-client-ready";
 import { useRef, useState, type FormEvent } from "react";
 import type { RecapDraft } from "../../../../lib/care/types";
 import type { Locale } from "../../../../lib/data";
+import { languageNames } from "../../../../lib/locales";
 
 export default function RecapEditor({ initial, encounterId, patientLocale }: {
   initial?: RecapDraft; encounterId: string; patientLocale: Locale;
@@ -12,16 +13,17 @@ export default function RecapEditor({ initial, encounterId, patientLocale }: {
   const { t } = useUi();
   const [current, setCurrent] = useState(initial);
   const [instructions, setInstructions] = useState(initial?.instructions ?? "");
-  const [summary, setSummary] = useState(initial?.summary ?? "");
+  const [summary, setSummary] = useState(initial?.locale === patientLocale ? initial.summary : "");
   const [date, setDate] = useState(initial?.followUpDate ?? "");
   const [contact, setContact] = useState(initial?.contact ?? "");
   const [busy, setBusy] = useState(false);
   const disabled = !useClientReady() || busy;
   const [status, setStatus] = useState("");
   const retry = useRef<{ key: string; id: string } | undefined>(undefined);
-  const changed = instructions !== (current?.instructions ?? "") || summary !== (current?.summary ?? "")
+  const previousLanguage = current && current.locale !== patientLocale;
+  const changed = previousLanguage || instructions !== (current?.instructions ?? "") || summary !== (current?.summary ?? "")
     || date !== (current?.followUpDate ?? "") || contact !== (current?.contact ?? "");
-  const language = { "te-IN": "Telugu", "ml-IN": "Malayalam", "en-IN": "Indian English" }[patientLocale];
+  const language = t(languageNames[patientLocale]);
 
   async function submit(action: "save" | "share") {
     setBusy(true);
@@ -83,6 +85,10 @@ export default function RecapEditor({ initial, encounterId, patientLocale }: {
           onChange={(event) => setContact(event.target.value)} /></label>
       </div>
       <div className="recap-pane recap-pane--patient">
+        {previousLanguage && current.summary && <details>
+          <summary>{t("Previous recap in its original language")}</summary>
+          <p lang={current.locale}>{current.summary}</p>
+        </details>}
         <label>{t("Patient recap in")} {language}
           <textarea rows={9} maxLength={1500} disabled={disabled} value={summary} lang={patientLocale}
             onChange={(event) => setSummary(event.target.value)} />
@@ -93,7 +99,7 @@ export default function RecapEditor({ initial, encounterId, patientLocale }: {
     <div className="action-bar">
       {status ? <p role="status" className="spacer">{t(status)}</p> : <span className="spacer" />}
       <button type="submit" className="secondary" disabled={disabled || !changed}>{t("Save recap draft")}</button>
-      {current && !current.shared && <button type="button" disabled={disabled || changed || !summary.trim()} onClick={() => void submit("share")}>
+      {current && !current.shared && !previousLanguage && <button type="button" disabled={disabled || changed || !summary.trim()} onClick={() => void submit("share")}>
         {t("Approve and share revision")} {current.revision}</button>}
     </div>
   </form>;

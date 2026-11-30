@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { collection, type Actor } from "./data";
+import { preferredLocale } from "./locales";
 
 export const sessionCookie = "wisprbot_session";
 export const sessionMaxAge = 60 * 60 * 8;
@@ -17,7 +18,7 @@ export async function currentActor(): Promise<Actor | null> {
   const account = await collection("accounts").findOne({ _id: session.accountId });
   if (!account) return null;
   const { _id, name, role, locale } = account;
-  return { _id, name, role, locale };
+  return { _id, name, role, locale: preferredLocale(locale) ?? "en-IN" };
 }
 
 export async function startSession(accountId: string) {

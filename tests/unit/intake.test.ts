@@ -3,7 +3,7 @@ import { spokenCorrection, updateIntake } from "../../src/lib/intake/draft";
 
 describe("patient-reported intake", () => {
   it("retains uncertainty while replacing the current onset", () => {
-    const opening = updateIntake("నాకు cough ఉంది. I don't know if I had a fever.");
+    const opening = updateIntake("मुझे cough है। I don't know if I had a fever.");
     expect(opening.onset).toBeUndefined();
     const answer = updateIntake("I don't remember.", opening, "onset");
     expect(answer.uncertainties).toEqual(["I don't remember.", "I don't know if I had a fever."]);

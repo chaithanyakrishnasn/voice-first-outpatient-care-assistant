@@ -1,6 +1,7 @@
 import type { ConversationReply, ConsultationTurn, Exchange, SourceReference, Turn } from "../voice/contracts";
 import type { PracticeDecision } from "../voice/graph";
 import { ProviderUnavailable, type interpretTurn } from "../voice/providers";
+import { translate } from "../ui-copy";
 import { scopedRecords, searchRecords, sourceReference, type RecordScope } from "./search";
 
 export type StaffTurn = Turn & {
@@ -31,7 +32,8 @@ export async function decideConsultation(turn: StaffTurn, latest: Exchange, deci
     }, pending.decisionId, pending.revision + 1);
   }
   let status: ConsultationTurn["status"] = "cancelled";
-  let replyText = "Staff took over this turn.";
+  const t = (text: string) => translate(turn.locale, text);
+  let replyText = t("Staff took over this turn.");
   if (decision.decision === "confirm" && current.sourceLocale === current.targetLocale) {
     status = "translated";
     replyText = current.originalText;
@@ -39,18 +41,18 @@ export async function decideConsultation(turn: StaffTurn, latest: Exchange, deci
     try {
       const { translatedText, intent } = await interpret(current.originalText, current.sourceLocale, current.targetLocale);
       status = intent === "translate" && translatedText ? "translated" : "unclear";
-      replyText = status === "translated" ? translatedText! : "Translation is unclear. Correct the source or continue with staff.";
+      replyText = status === "translated" ? translatedText! : t("Translation is unclear. Correct the source or continue with staff.");
     } catch (error) {
       if (!(error instanceof ProviderUnavailable)) throw error;
       status = "unclear";
-      replyText = "Translation is unavailable. Correct the source or continue with staff.";
+      replyText = t("Translation is unavailable. Correct the source or continue with staff.");
     }
   }
   return {
     requestId: decision.requestId,
     reply: {
       responseId: decision.requestId, consultation: { ...current, status },
-      locale: status === "translated" ? current.targetLocale : "en-IN",
+      locale: status === "translated" ? current.targetLocale : turn.locale,
       replyText, sourceRefs: [],
     },
   };
@@ -58,8 +60,8 @@ export async function decideConsultation(turn: StaffTurn, latest: Exchange, deci
 
 const messages = {
   "en-IN": { choose: "Several records match. Choose a title or date.", found: "Matching record found.", missing: "No matching record is available. Try a document type, visit, or date.", cancelled: "Record selection cancelled." },
-  "te-IN": { choose: "ఒకటి కంటే ఎక్కువ రికార్డులు ఉన్నాయి. శీర్షిక లేదా తేదీని ఎంచుకోండి.", found: "సరిపోలిన రికార్డు దొరికింది.", missing: "సరిపోలిన రికార్డు లేదు. పత్రం రకం, సందర్శన లేదా తేదీని చెప్పండి.", cancelled: "రికార్డు ఎంపిక రద్దు చేయబడింది." },
-  "ml-IN": { choose: "ഒന്നിലധികം രേഖകൾ ലഭ്യമാണ്. പേരോ തീയതിയോ തിരഞ്ഞെടുക്കുക.", found: "പൊരുത്തപ്പെടുന്ന രേഖ കണ്ടെത്തി.", missing: "പൊരുത്തപ്പെടുന്ന രേഖ ലഭ്യമല്ല. രേഖയുടെ തരമോ സന്ദർശനമോ തീയതിയോ പറയുക.", cancelled: "രേഖ തിരഞ്ഞെടുക്കൽ റദ്ദാക്കി." },
+  "hi-IN": { choose: "एक से अधिक रिकॉर्ड मिले। शीर्षक या तारीख़ चुनें।", found: "मेल खाने वाला रिकॉर्ड मिला।", missing: "कोई रिकॉर्ड नहीं मिला। दस्तावेज़ का प्रकार, मुलाक़ात या तारीख़ बताएँ।", cancelled: "रिकॉर्ड का चुनाव रद्द हो गया।" },
+  "kn-IN": { choose: "ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ದಾಖಲೆಗಳು ದೊರಕಿವೆ. ಶೀರ್ಷಿಕೆ ಅಥವಾ ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ.", found: "ಹೊಂದುವ ದಾಖಲೆ ದೊರಕಿದೆ.", missing: "ಹೊಂದುವ ದಾಖಲೆ ಇಲ್ಲ. ದಾಖಲೆಯ ಪ್ರಕಾರ, ಭೇಟಿ ಅಥವಾ ದಿನಾಂಕ ತಿಳಿಸಿ.", cancelled: "ದಾಖಲೆಯ ಆಯ್ಕೆ ರದ್ದಾಗಿದೆ." },
 };
 
 export async function recordExchange(turn: StaffTurn, exchanges: Exchange[], decision?: PracticeDecision): Promise<Exchange> {

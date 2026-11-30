@@ -17,17 +17,17 @@ test("reviews both speakers before translating, corrects one turn and preserves 
   await page.getByRole("link", { name: "Consultation translation" }).click();
   await expect(page.getByRole("button", { name: "Patient push-to-talk" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clinician push-to-talk" })).toBeVisible();
-  await expect(page.getByText("Speaking turn: Clinician · Malayalam")).toBeVisible();
+  await expect(page.getByText("Speaking turn: Clinician · Kannada")).toBeVisible();
   const editor = page.getByLabel("Editable transcript");
   const translate = page.getByRole("button", { name: "Confirm and translate" });
   const review = page.getByRole("button", { name: "Review source before translating" });
 
-  await editor.fill("എപ്പോഴാണ് തുടങ്ങിയത്? ഓർമ്മയുണ്ടോ?");
+  await editor.fill("ಯಾವಾಗ ಪ್ರಾರಂಭವಾಯಿತು? ನಿಮಗೆ ನೆನಪಿದೆಯೇ?");
   await review.click();
   await expect(page.getByText("Waiting for source confirmation.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay translation" })).toHaveCount(0);
   await translate.click();
-  await expect(page.getByText("ఇది ఎప్పుడు మొదలైంది? మీకు గుర్తుందా?").first()).toBeVisible();
+  await expect(page.getByText("यह कब शुरू हुआ? क्या आपको याद है?").first()).toBeVisible();
   const sentence = page.getByRole("button", { name: "Replay sentence 2" });
   const playback = page.waitForResponse((request) => request.url().endsWith("/api/speech/playback"));
   await sentence.click();
@@ -35,20 +35,20 @@ test("reviews both speakers before translating, corrects one turn and preserves 
   await expect(page.getByText("Audio is unavailable. The reply text is still visible.")).toBeVisible();
 
   await page.getByLabel("Speaker for typed turn").selectOption("patient");
-  await expect(page.getByText("Speaking turn: Patient · Telugu")).toBeVisible();
-  await editor.fill("నిన్న మొదలైంది. నాకు ఖచ్చితంగా తెలియదు.");
+  await expect(page.getByText("Speaking turn: Patient · Hindi")).toBeVisible();
+  await editor.fill("कल शुरू हुआ। मुझे पक्का पता नहीं।");
   await review.click();
   await translate.click();
   const patientTurn = page.getByRole("region", { name: "Consultation turns" }).locator(":scope > ol > li").nth(1);
-  await expect(patientTurn.getByText("ഇന്നലെ തുടങ്ങി. എനിക്ക് ഉറപ്പില്ല.").first()).toBeVisible();
+  await expect(patientTurn.getByText("ನಿನ್ನೆ ಪ್ರಾರಂಭವಾಯಿತು. ನನಗೆ ಖಚಿತವಿಲ್ಲ.").first()).toBeVisible();
   await patientTurn.getByRole("button", { name: "Correct this turn" }).click();
-  await editor.fill("మొన్న మొదలైంది. నాకు ఖచ్చితంగా తెలియదు.");
+  await editor.fill("परसों शुरू हुआ। मुझे पक्का पता नहीं।");
   await review.click();
   await translate.click();
-  await expect(patientTurn.getByText("മിനിഞ്ഞാന്ന് തുടങ്ങി. എനിക്ക് ഉറപ്പില്ല.").first()).toBeVisible();
-  await expect(patientTurn.getByText("ഇന്നലെ തുടങ്ങി. എനിക്ക് ഉറപ്പില്ല.")).toBeHidden();
+  await expect(patientTurn.getByText("ಮೊನ್ನೆ ಪ್ರಾರಂಭವಾಯಿತು. ನನಗೆ ಖಚಿತವಿಲ್ಲ.").first()).toBeVisible();
+  await expect(patientTurn.getByText("ನಿನ್ನೆ ಪ್ರಾರಂಭವಾಯಿತು. ನನಗೆ ಖಚಿತವಿಲ್ಲ.")).toBeHidden();
   await patientTurn.getByText("Turn history", { exact: true }).click();
-  await expect(patientTurn.getByText("ഇന്നലെ തുടങ്ങി. എനിക്ക് ഉറപ്പില്ല.")).toBeVisible();
+  await expect(patientTurn.getByText("ನಿನ್ನೆ ಪ್ರಾರಂಭವಾಯಿತು. ನನಗೆ ಖಚಿತವಿಲ್ಲ.")).toBeVisible();
 
   await editor.fill("Please repeat.");
   await review.click();
@@ -77,7 +77,7 @@ test("resolves an ambiguous report and clears the reference when staff switch pa
     await page.goto("/clinician?patientId=asha&encounterId=asha-current");
     await page.getByRole("link", { name: "Search patient records by voice" }).click();
     const editor = page.getByLabel("Editable transcript");
-    await editor.fill("Open the report from the last visit");
+    await editor.fill("ಹಿಂದಿನ ಭೇಟಿಯ ವರದಿ ತೆರೆಯಿರಿ");
     await page.getByRole("button", { name: "Search records" }).click();
     await expect(page.getByRole("button", { name: "1. Laboratory report A" })).toBeVisible();
     await expect(page.getByRole("button", { name: "2. Laboratory report B" })).toBeVisible();
@@ -90,11 +90,11 @@ test("resolves an ambiguous report and clears the reference when staff switch pa
         revision: pendingDecision.revision, sourceId: "ravi-lab" },
     });
     expect(forged.status()).toBe(409);
-    await editor.fill("second");
+    await editor.fill("ಆಯ್ಕೆ ೨");
     await page.getByRole("button", { name: "Send spoken or typed decision" }).click();
     const selected = page.getByRole("link", { name: "Laboratory report B" });
     await expect(selected).toBeVisible();
-    await editor.fill("show the last one again");
+    await editor.fill("ಮತ್ತೆ ತೋರಿಸಿ");
     await page.getByRole("button", { name: "Search records" }).click();
     await expect(selected).toHaveAttribute("href", "/documents/asha-lab-b");
     await selected.click();
@@ -104,7 +104,7 @@ test("resolves an ambiguous report and clears the reference when staff switch pa
     await editor.fill("show the last one again");
     await page.getByRole("button", { name: "Search records" }).click();
     await expect(page.getByRole("link", { name: "Laboratory report B" })).toHaveCount(0);
-    await editor.fill("report dated 24 November 2026");
+    await editor.fill("೨೪ ನವೆಂಬರ್ ೨೦೨೬ ವರದಿ");
     await page.getByRole("button", { name: "Search records" }).click();
     await expect(page.getByRole("link", { name: "Routine review report" })).toBeVisible();
     await assignments.deleteOne({ _id: temporaryIds[1] });

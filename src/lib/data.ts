@@ -1,23 +1,25 @@
 import type { CareTeamQuestion, MedicationReminder, RecordedMedication } from "./records/types";
 import type { AppointmentReceipt, RecapDraft } from "./care/types";
 import type { IntakeDraft } from "./intake/draft";
+import type { Locale, RecordedLocale } from "./locales";
 import { MongoClient } from "mongodb";
+
+export type { Locale } from "./locales";
 
 export const roles = ["patient", "caregiver", "nurse", "clinician"] as const;
 export type Role = typeof roles[number];
-export type Locale = "te-IN" | "ml-IN" | "en-IN";
 
 export interface Account {
   _id: string;
   email: string;
   name: string;
   role: Role;
-  locale: Locale;
+  locale: RecordedLocale;
   passwordHash: string;
 }
 
-export type Actor = Pick<Account, "_id" | "name" | "role" | "locale">;
-export interface Patient { _id: string; accountId: string; name: string; locale: Locale }
+export type Actor = Pick<Account, "_id" | "name" | "role"> & { locale: Locale };
+export interface Patient { _id: string; accountId: string; name: string; locale: RecordedLocale }
 export interface Grant { _id: string; caregiverId: string; patientId: string; active: boolean; scopes: ("intake" | "booking" | "records")[] }
 export interface Assignment { _id: string; staffId: string; encounterId: string; active: boolean }
 export interface Encounter { _id: string; patientId: string; clinicianId: string; date: Date; reason: string }
@@ -31,7 +33,7 @@ export interface ClinicalDocument {
   status: "available" | "pending";
   patientVisible: boolean;
   sections: { label: string; text: string }[];
-  locale?: Locale;
+  locale?: RecordedLocale;
   medications?: RecordedMedication[];
   superseded?: boolean;
 }
@@ -47,7 +49,7 @@ export interface Conversation {
   role: Role;
   patientId?: string;
   encounterId?: string;
-  locale: Locale;
+  locale: RecordedLocale;
   lease?: { token: string; expiresAt: Date };
 }
 export interface Transcription {
@@ -63,7 +65,7 @@ export interface IntakeSubmission {
   encounterId: string;
   actorId: string;
   reporter?: { name: string; role: "patient" | "caregiver" };
-  locale: Locale;
+  locale: RecordedLocale;
   revision: number;
   submittedAt: Date;
   draft: IntakeDraft;

@@ -3,7 +3,7 @@ import { recapText } from "../../../../lib/care/recap-text";
 import { z } from "zod";
 import { privateHeaders } from "../../../../lib/http";
 import { idSchema } from "../../../../lib/voice/contracts";
-import { conversationHistory, ConversationError } from "../../../../lib/voice/conversations";
+import { ConversationError, readConversation } from "../../../../lib/voice/conversations";
 import { synthesizeSpeech } from "../../../../lib/voice/providers";
 import { getConversation, parseJson, voiceRoute } from "../../../../lib/voice/route";
 
@@ -13,7 +13,8 @@ export function POST(request: Request) {
   return voiceRoute(request, async (actor) => {
     const { conversationId, responseId, sentence, recapPart } = await parseJson(request, schema);
     const conversation = await getConversation(actor, conversationId);
-    const exchange = (await conversationHistory(conversation)).find(({ reply }) => reply.responseId === responseId);
+    const { exchanges } = await readConversation(conversation);
+    const exchange = exchanges.find(({ reply }) => reply.responseId === responseId);
     if (!exchange) throw new ConversationError(404, "Playback unavailable.");
     const { reply } = exchange;
     const translated = reply.consultation?.status === "translated";

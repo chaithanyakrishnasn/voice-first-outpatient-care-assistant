@@ -6,10 +6,10 @@ globalThis.fetch = async (input, init) => {
     const payload = JSON.parse(init?.body ?? "{}");
     const { reviewedText, targetLocale } = JSON.parse(payload.contents[0].parts[0].text);
     const translations = {
-      "te-IN": reviewedText.includes("Demo Clinic") ? "తదుపరి సందర్శన కోసం డెమో క్లినిక్‌ను సంప్రదించండి."
-        : "ఇది ఎప్పుడు మొదలైంది? మీకు గుర్తుందా?",
+      "hi-IN": reviewedText.includes("Demo Clinic") ? "अगली मुलाक़ात के लिए डेमो क्लिनिक से संपर्क करें।"
+        : "यह कब शुरू हुआ? क्या आपको याद है?",
       "en-IN": "It started yesterday. I am not sure.",
-      "ml-IN": reviewedText.includes("మొన్న") ? "മിനിഞ്ഞാന്ന് തുടങ്ങി. എനിക്ക് ഉറപ്പില്ല." : "ഇന്നലെ തുടങ്ങി. എനിക്ക് ഉറപ്പില്ല.",
+      "kn-IN": reviewedText.includes("परसों") ? "ಮೊನ್ನೆ ಪ್ರಾರಂಭವಾಯಿತು. ನನಗೆ ಖಚಿತವಿಲ್ಲ." : "ನಿನ್ನೆ ಪ್ರಾರಂಭವಾಯಿತು. ನನಗೆ ಖಚಿತವಿಲ್ಲ.",
     };
     const text = JSON.stringify({
       intent: targetLocale ? "translate" : "review", extractedText: reviewedText,
@@ -24,7 +24,7 @@ globalThis.fetch = async (input, init) => {
   if (init?.headers?.Authorization !== "Bearer wisprbot-e2e" || !request.audio || !Array.isArray(request.language)) {
     return Response.json({ error: "Unexpected transcription fixture request" }, { status: 400 });
   }
-  if (request.language[0] === "ml") throw new DOMException("Fixture timeout", "TimeoutError");
+  if (request.language[0] === "kn") throw new DOMException("Fixture timeout", "TimeoutError");
   if (request.language[0] === "en") return Response.json({ text: "yes" });
-  return Response.json({ text: "నాకు cough ఉంది. Fever గురించి తెలియదు." });
+  return Response.json({ text: "मुझे cough है। मुझे पता नहीं कि बुखार था या नहीं।" });
 };

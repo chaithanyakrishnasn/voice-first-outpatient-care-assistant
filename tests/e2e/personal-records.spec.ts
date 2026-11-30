@@ -31,6 +31,7 @@ test("reads available records, flags pending reports and confirms prescription a
     await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("pending");
     await expect(page.getByRole("link", { name: "Pending laboratory report" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Prior prescription" })).toHaveCount(0);
+    await page.getByLabel("Speaking language").selectOption("en-IN");
     const editor = page.getByLabel("Editable transcript");
     async function ask(text: string) {
       await editor.fill(text);

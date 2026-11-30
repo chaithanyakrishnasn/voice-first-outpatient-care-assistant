@@ -27,9 +27,9 @@ test("hands off only the confirmed readback and approves the exact clinician rev
     await expect(page.getByRole("heading", { name: "Visit check-in" })).toBeVisible();
     const editor = page.getByLabel("Editable transcript");
     const uncertainty = "I don't know if I had a fever.";
-    await editor.fill(`నాకు cough ఉంది. ${uncertainty}`);
+    await editor.fill(`मुझे cough है। ${uncertainty}`);
     await page.getByRole("button", { name: "Send reviewed text" }).click();
-    await expect(page.getByText("ఈ సమస్య ఎప్పుడు మొదలైంది? గుర్తు లేకపోతే అలాగే చెప్పండి.")).toBeVisible();
+    await expect(page.getByText("समस्या कब शुरू हुई? अगर याद नहीं है, तो बता दें।")).toBeVisible();
     await editor.fill("I don't remember.");
     await page.getByRole("button", { name: "Send answer" }).click();
     await expect(page.getByText("Review 2")).toBeVisible();
@@ -52,7 +52,7 @@ test("hands off only the confirmed readback and approves the exact clinician rev
     });
     expect(oldConfirmation.status()).toBe(409);
     await page.getByRole("button", { name: "Confirm and send" }).click();
-    await expect(page.getByText("మీరు నిర్ధారించిన వివరాలను సంరక్షణ బృందానికి పంపాము.").first()).toBeVisible();
+    await expect(page.getByText("आपके पुष्टि किए हुए विवरण देखभाल टीम को भेज दिए गए हैं।").first()).toBeVisible();
     const history = await (await page.request.get(url)).json();
     intakeId = history.exchanges.at(-1).reply.submittedIntakeId;
 

@@ -5,7 +5,7 @@ import type { ExistingAppointment, RecapPart, RecapView } from "../../../lib/car
 import type { Locale } from "../../../lib/data";
 import type { IntakeField } from "../../../lib/intake/draft";
 import { useClientReady } from "../../../lib/use-client-ready";
-import { maxAudioSeconds, type Exchange, type Speaker } from "../../../lib/voice/contracts";
+import { maxAudioSeconds, type RecordedExchange, type Speaker } from "../../../lib/voice/contracts";
 import { convertRecording } from "../../../lib/voice/wav";
 
 class RequestError extends Error {
@@ -35,7 +35,8 @@ export interface ConversationProps {
   patientLocale?: Locale;
   initialConversationId?: string;
   initialLocale: Locale;
-  initialExchanges: Exchange[];
+  initialExchanges: RecordedExchange[];
+  readOnly?: boolean;
   patientId?: string;
   encounterId?: string;
   microphoneAvailable: boolean;
@@ -76,15 +77,15 @@ export function useConversation(props: ConversationProps) {
   const audio = useRef<{ player: HTMLAudioElement; url: string } | undefined>(undefined);
   const retry = useRef<{ signature: string; requestId: string } | undefined>(undefined);
   const lastReply = exchanges.at(-1)?.reply;
-  const pending = lastReply?.pendingDecision;
+  const pending = props.readOnly ? undefined : lastReply?.pendingDecision;
   const activeSpeaker = pending && consultation ? lastReply?.consultation?.speaker ?? speaker : speaker;
-  const speakerLocale = (value: Speaker) => value === "patient" ? props.patientLocale ?? "te-IN" : props.staffLocale;
+  const speakerLocale = (value: Speaker) => value === "patient" ? props.patientLocale ?? "hi-IN" : props.staffLocale;
   const inputLocale = consultation ? speakerLocale(activeSpeaker) : locale;
   const disabled = !hydrated || busy || recording;
   const closed = lastReply?.submittedIntakeId || lastReply?.intakeCancelled;
   const draft = exchanges.at(-1)?.intake;
   const prompt = exchanges.at(-1)?.intakePrompt;
-  const stepVisible = Boolean(pending || prompt || lastReply?.appointmentResult || lastReply?.appointmentConflict || closed);
+  const stepVisible = !props.readOnly && Boolean(pending || prompt || lastReply?.appointmentResult || lastReply?.appointmentConflict || closed);
 
   useEffect(() => {
     disposed.current = false;
@@ -181,7 +182,7 @@ export function useConversation(props: ConversationProps) {
   async function refreshConversation(conversationId: string) {
     const response = await fetch(`/api/conversations/${conversationId}`, { cache: "no-store" });
     if (!response.ok) throw new Error("The conversation could not be refreshed. Retry or reload the page.");
-    const result = await response.json() as { exchanges: Exchange[]; appointments?: ExistingAppointment[]; visitRecap?: RecapView };
+    const result = await response.json() as { exchanges: RecordedExchange[]; appointments?: ExistingAppointment[]; visitRecap?: RecapView };
     setExchanges(result.exchanges);
     setVisitRecap(result.visitRecap);
     if (result.appointments) setAppointments(result.appointments);

@@ -11,19 +11,19 @@ export interface IntakeDraft {
 export const intakeFields = ["reason", "onset", "details", "prior"] as const;
 export type IntakeField = typeof intakeFields[number];
 
-const uncertainty = /don['’]?t (know|remember)|do not (know|remember)|not sure|unsure|unknown|can['’]?t recall|తెలియ(?:దు|లేదు)|గుర్తు లేదు|അറിയില്ല|ഓർമ്മയില്ല/iu;
-const previous = /previous visit|last visit|prior visit|గత సందర్శన|మునుపటి సందర్శన|കഴിഞ്ഞ സന്ദർശന/iu;
-const priorReference = /^(?:that|it) (?:was|happened)|^అది|^അത്/iu;
-const timing = /\b(?:started|began|since|onset)\b|మొదలై|ప్రారంభమ|തുടങ്ങി/iu;
-const relativeTime = /\b(?:yesterday|today|last night|the night before last|this morning|\d+ (?:days?|weeks?|hours?) ago)\b|నిన్న|మొన్న|ఈరోజు|ఇന്നലെ|ഇന്ന്/iu;
+const uncertainty = /don['’]?t (know|remember)|do not (know|remember)|not sure|unsure|unknown|can['’]?t recall|पता नहीं|याद नहीं|निश्चित नहीं|खಚಿತವಿಲ್ಲ|ಗೊತ್ತಿಲ್ಲ|ನೆನಪಿಲ್ಲ/iu;
+const previous = /previous visit|last visit|prior visit|पिछली मुलाक़?ात|पिछली बार|ಹಿಂದಿನ ಭೇಟಿ|ಕಳೆದ ಭೇಟಿ/iu;
+const priorReference = /^(?:that|it) (?:was|happened)|^वह|^वो|^ಅದು/iu;
+const timing = /\b(?:started|began|since|onset)\b|शुरू (?:हुआ|हुई|हुए)|आरंभ|ಆರಂಭ|ಶುರುವಾಯಿತು|ಶುರುವಾಗಿ/iu;
+const relativeTime = /\b(?:yesterday|today|last night|the night before last|this morning|\d+ (?:days?|weeks?|hours?) ago)\b|कल|परसों|आज|ನಿನ್ನೆ|ಮೊನ್ನೆ|ಇಂದು/iu;
 
 export function spokenCorrection(text: string): IntakeField | undefined {
   if (previous.test(text) && (priorReference.test(text) || !timing.test(text))) return "prior";
-  if (timing.test(text) || relativeTime.test(text) || /^(?:i )?don['’]?t (?:know|remember)[.!?]?$/iu.test(text) || /^(?:నాకు )?గుర్తు లేదు[.!?]?$|^ഓർമ്മയില്ല[.!?]?$/u.test(text)) return "onset";
+  if (timing.test(text) || relativeTime.test(text) || /^(?:i )?don['’]?t (?:know|remember)[.!?]?$/iu.test(text) || /^(?:मुझे )?(?:पता|याद) नहीं[.!?।]?$|^(?:ನನಗೆ )?(?:ನೆನಪಿಲ್ಲ|ಗೊತ್ತಿಲ್ಲ)[.!?]?$/u.test(text)) return "onset";
 }
 
 export function updateIntake(text: string, existing?: IntakeDraft, field?: IntakeField): IntakeDraft {
-  const phrases = text.split(/(?<=[.!?।])\s+|\n+/u).map((part) => part.trim()).filter(Boolean);
+  const phrases = text.split(/(?<=[.!?।])\s+|(?<=।)(?=\S)|\n+/u).map((part) => part.trim()).filter(Boolean);
   const draft: IntakeDraft = existing ? { ...existing } : {
     reason: "", details: [], prior: [], uncertainties: [],
   };
@@ -55,8 +55,8 @@ export function updateIntake(text: string, existing?: IntakeDraft, field?: Intak
 
 export const intakeCopy = {
   "en-IN": { reason: "Reason for visit", onset: "When it started", details: "Other details", prior: "Previous visit context", uncertainty: "Unclear details", missing: "Still to clarify", askReason: "What is the reason for today’s visit?", askOnset: "When did the concern start? It’s fine to say you don’t remember.", sent: "Your confirmed intake was sent to the care team.", cancelled: "Intake cancelled." },
-  "te-IN": { reason: "సందర్శన కారణం", onset: "ఎప్పుడు మొదలైంది", details: "ఇతర వివరాలు", prior: "గత సందర్శన వివరాలు", uncertainty: "స్పష్టత లేని వివరాలు", missing: "ఇంకా స్పష్టత కావాలి", askReason: "ఈరోజు మీరు ఎందుకు వచ్చారు?", askOnset: "ఈ సమస్య ఎప్పుడు మొదలైంది? గుర్తు లేకపోతే అలాగే చెప్పండి.", sent: "మీరు నిర్ధారించిన వివరాలను సంరక్షణ బృందానికి పంపాము.", cancelled: "నమోదు రద్దు చేయబడింది." },
-  "ml-IN": { reason: "സന്ദർശന കാരണം", onset: "തുടങ്ങിയ സമയം", details: "മറ്റ് വിവരങ്ങൾ", prior: "മുൻ സന്ദർശന വിവരം", uncertainty: "വ്യക്തതയില്ലാത്ത വിവരങ്ങൾ", missing: "ഇനിയും വ്യക്തമാക്കേണ്ടത്", askReason: "ഇന്നത്തെ സന്ദർശനത്തിന്റെ കാരണം എന്താണ്?", askOnset: "പ്രശ്നം എപ്പോഴാണ് തുടങ്ങിയത്? ഓർമ്മയില്ലെങ്കിൽ അങ്ങനെ പറയാം.", sent: "നിങ്ങൾ സ്ഥിരീകരിച്ച വിവരങ്ങൾ പരിചരണ സംഘത്തിന് അയച്ചു.", cancelled: "രജിസ്ട്രേഷൻ റദ്ദാക്കി." },
+  "hi-IN": { reason: "मुलाक़ात का कारण", onset: "कब शुरू हुआ", details: "अन्य विवरण", prior: "पिछली मुलाक़ात का विवरण", uncertainty: "अनिश्चित विवरण", missing: "अभी स्पष्ट करना बाकी है", askReason: "आज की मुलाक़ात का क्या कारण है?", askOnset: "समस्या कब शुरू हुई? अगर याद नहीं है, तो बता दें।", sent: "आपके पुष्टि किए हुए विवरण देखभाल टीम को भेज दिए गए हैं।", cancelled: "चेक-इन रद्द हो गया।" },
+  "kn-IN": { reason: "ಭೇಟಿಯ ಕಾರಣ", onset: "ಯಾವಾಗ ಪ್ರಾರಂಭವಾಯಿತು", details: "ಇತರ ವಿವರಗಳು", prior: "ಹಿಂದಿನ ಭೇಟಿಯ ವಿವರಗಳು", uncertainty: "ಖಚಿತವಿಲ್ಲದ ವಿವರಗಳು", missing: "ಇನ್ನೂ ಸ್ಪಷ್ಟಪಡಿಸಬೇಕಾದದ್ದು", askReason: "ಇಂದಿನ ಭೇಟಿಗೆ ಕಾರಣವೇನು?", askOnset: "ಸಮಸ್ಯೆ ಯಾವಾಗ ಪ್ರಾರಂಭವಾಯಿತು? ನೆನಪಿಲ್ಲದಿದ್ದರೆ ಹಾಗೆಯೇ ತಿಳಿಸಿ.", sent: "ನೀವು ದೃಢೀಕರಿಸಿದ ವಿವರಗಳನ್ನು ಆರೈಕೆ ತಂಡಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿದೆ.", cancelled: "ಚೆಕ್-ಇನ್ ರದ್ದಾಗಿದೆ." },
 } satisfies Record<Locale, Record<string, string>>;
 
 export function intakeSections(draft: IntakeDraft, locale: Locale) {

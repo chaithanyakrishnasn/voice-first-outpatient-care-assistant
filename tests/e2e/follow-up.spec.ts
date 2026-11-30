@@ -30,11 +30,11 @@ test("shares the latest recap and commits appointment changes only after confirm
     await clinician.getByLabel("Follow-up date").fill("2026-11-27");
     await clinician.getByLabel("Clinic contact").fill("Demo Clinic reception");
     await clinician.getByRole("button", { name: "Save recap draft" }).click();
-    await expect(clinician.getByLabel("Patient recap in Telugu")).toHaveValue("తదుపరి సందర్శన కోసం డెమో క్లినిక్‌ను సంప్రదించండి.");
+    await expect(clinician.getByLabel("Patient recap in Hindi")).toHaveValue("अगली मुलाक़ात के लिए डेमो क्लिनिक से संपर्क करें।");
     const priorApproval = clinician.getByRole("button", { name: /Approve and share revision/ });
     const initialRevision = Number((await priorApproval.textContent())?.match(/\d+/u)?.[0]);
-    const reviewedSummary = "తదుపరి సందర్శన కోసం డెమో క్లినిక్ రిసెప్షన్‌ను సంప్రదించండి.";
-    await clinician.getByLabel("Patient recap in Telugu").fill(reviewedSummary);
+    const reviewedSummary = "अगली मुलाक़ात के लिए डेमो क्लिनिक के रिसेप्शन से संपर्क करें।";
+    await clinician.getByLabel("Patient recap in Hindi").fill(reviewedSummary);
     await expect(priorApproval).toBeDisabled();
     await clinician.getByRole("button", { name: "Save recap draft" }).click();
     const currentApproval = clinician.getByRole("button", { name: `Approve and share revision ${initialRevision + 1}` });
@@ -47,6 +47,20 @@ test("shares the latest recap and commits appointment changes only after confirm
     await expect(clinician.getByText("Recap shared with the patient.")).toBeVisible();
 
     await signIn(page, "asha");
+    const ambiguous = await post(page.request, "/api/conversations", {
+      surface: "follow-up", locale: "hi-IN", patientId: "asha", encounterId: "asha-current",
+    });
+    const clarifiedApi = `/api/conversations/${(await ambiguous.json()).conversationId}/turns`;
+    const askForDate = await post(page.request, clarifiedApi, {
+      requestId: randomUUID(), locale: "hi-IN", reviewedText: "कल दोपहर अपॉइंटमेंट बुक करें।",
+    });
+    const question = await askForDate.json();
+    expect(question.replyText).toContain("दिन, महीना और साल बताएँ।");
+    expect(question.careOptions).toBeUndefined();
+    const slot = await mongo.db(dbName).collection("slots").findOne({ clinicianId: "clinician-dev", appointmentId: null });
+    const date = new Intl.DateTimeFormat("hi-IN-u-nu-deva", { timeZone: "Asia/Kolkata", dateStyle: "long" }).format(slot!.startsAt);
+    const suppliedDate = await post(page.request, clarifiedApi, { requestId: randomUUID(), locale: "hi-IN", reviewedText: date });
+    expect((await suppliedDate.json()).careOptions).toHaveLength(2);
     await page.getByRole("link", { name: "View recap and appointments" }).click();
     const editor = page.getByLabel("Editable transcript");
     await editor.fill("Read my visit instructions and book a follow-up with the same doctor next Friday afternoon.");

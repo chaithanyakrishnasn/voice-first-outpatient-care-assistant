@@ -7,7 +7,7 @@ import { useUi } from "../../ui-language";
 import ConsultationHistory from "./consultation-history";
 import type { Conversation, ConversationProps } from "./use-conversation";
 
-export default function ConversationThread({ c, props }: { c: Conversation; props: ConversationProps }) {
+export default function ConversationThread({ c, props, readOnly }: { c: Conversation; props: ConversationProps; readOnly: boolean }) {
   const { t, locale: uiLocale } = useUi();
   const { consultation, search, exchanges, lastReply, pending, disabled } = c;
   const label = consultation ? t("Consultation turns") : search || props.personalRecords ? t("Record results")
@@ -18,7 +18,7 @@ export default function ConversationThread({ c, props }: { c: Conversation; prop
   return <section className="card thread-card" aria-label={label}>
     <h2>{heading}</h2>
     {exchanges.length === 0 && <p className="thread-empty">{t("Send a reviewed turn to see the reply here.")}</p>}
-    {consultation ? <ConsultationHistory exchanges={exchanges} disabled={disabled || Boolean(pending)}
+    {consultation ? <ConsultationHistory exchanges={exchanges} disabled={disabled || Boolean(pending)} readOnly={readOnly}
       replay={(responseId, sentence) => void c.replay(responseId, sentence)} correct={({ reply }) => {
         const turn = reply.consultation!;
         c.setSpeaker(turn.speaker);
@@ -63,7 +63,7 @@ export default function ConversationThread({ c, props }: { c: Conversation; prop
 
     {!pending && search && lastReply?.sourceRefs.length ? <ol className="item-list">
       {lastReply.sourceRefs.map((source, index) => <li key={source.id}>
-        {lastReply.openedSourceId === source.id
+        {readOnly || lastReply.openedSourceId === source.id
           ? <Link href={`/documents/${source.id}`}>{source.title}</Link>
           : <button type="button" className="secondary" disabled={disabled || c.needsRefresh} onClick={() => c.decide("select", source.id)}>
             {index + 1}. {source.title}</button>}
@@ -72,7 +72,7 @@ export default function ConversationThread({ c, props }: { c: Conversation; prop
     </ol> : null}
 
     <div className="voice-actions">
-      {props.personalRecords && lastReply?.canSetReminder && <button type="button" disabled={disabled || Boolean(pending)}
+      {!readOnly && props.personalRecords && lastReply?.canSetReminder && <button type="button" disabled={disabled || Boolean(pending)}
         onClick={() => c.quickTurn("Set a reminder")}>{t("Review reminder schedule")}</button>}
       {!consultation && lastReply && <button type="button" className="secondary small" disabled={disabled} onClick={() => void c.replay()}>
         <span aria-hidden="true">▶</span>{t("Replay latest reply")}</button>}

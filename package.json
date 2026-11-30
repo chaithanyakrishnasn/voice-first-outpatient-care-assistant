@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
+    "demo:migrate-locales": "node --env-file-if-exists=.env.local --import tsx scripts/migrate-locales.ts",
     "demo:check": "node --env-file-if-exists=.env.local --import tsx scripts/demo-check.ts",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",

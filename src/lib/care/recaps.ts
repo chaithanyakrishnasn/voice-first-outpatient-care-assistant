@@ -1,6 +1,7 @@
 import { patientVisit, type PatientVisitScope } from "./access";
 import { collection, type Actor } from "../data";
 import { staffEncounter } from "../intake/service";
+import { preferredLocale } from "../locales";
 import { interpretTurn, ProviderUnavailable } from "../voice/providers";
 import type { RecapView } from "./types";
 
@@ -15,7 +16,7 @@ export async function clinicianRecap(actor: Actor, encounterId: string) {
     collection("patients").findOne({ _id: encounter.patientId }),
     collection("visitRecaps").findOne({ _id: encounterId, patientId: encounter.patientId }),
   ]);
-  return patient ? { encounter, patient, draft } : null;
+  return patient ? { encounter, patient: { ...patient, locale: preferredLocale(patient.locale) ?? "en-IN" as const }, draft } : null;
 }
 
 export async function updateRecap(actor: Actor, encounterId: string, input: SaveRecap | ShareRecap) {
@@ -30,6 +31,7 @@ export async function updateRecap(actor: Actor, encounterId: string, input: Save
   const recaps = collection("visitRecaps");
   if (input.action === "share") {
     if (!draft?.summary) return { status: 400 } as const;
+    if (draft.locale !== patient.locale) return { status: 409 } as const;
     const shared = await recaps.findOneAndUpdate({
       _id: encounterId, patientId: patient._id, revision: input.revision, shared: { $exists: false },
     }, { $set: { shared: { requestId: input.requestId, actorId: actor._id, date: new Date() } } }, { returnDocument: "after" });
@@ -37,11 +39,12 @@ export async function updateRecap(actor: Actor, encounterId: string, input: Save
   }
 
   let summary = input.summary ?? "";
+  const sourceLocale = draft?.instructions === input.instructions ? draft.sourceLocale : actor.locale;
   if (!summary) {
-    if (actor.locale === patient.locale) summary = input.instructions;
+    if (sourceLocale === patient.locale) summary = input.instructions;
     else {
       try {
-        const interpretation = await interpretTurn(input.instructions, actor.locale, patient.locale);
+        const interpretation = await interpretTurn(input.instructions, sourceLocale, patient.locale);
         if (interpretation.intent === "translate") summary = interpretation.translatedText ?? "";
       } catch (error) {
         if (!(error instanceof ProviderUnavailable)) throw error;
@@ -52,7 +55,7 @@ export async function updateRecap(actor: Actor, encounterId: string, input: Save
   if (!(await staffEncounter(actor, encounterId))) return { status: 404 } as const;
   const saved = {
     _id: encounterId, patientId: patient._id, revision: input.revision + 1, instructions: input.instructions,
-    sourceLocale: actor.locale, summary, locale: patient.locale, contact: input.contact,
+    sourceLocale, summary, locale: patient.locale, contact: input.contact,
     ...(input.followUpDate ? { followUpDate: input.followUpDate } : {}),
     requestId: input.requestId, updatedBy: actor._id,
   };

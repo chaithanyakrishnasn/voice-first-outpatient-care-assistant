@@ -3,7 +3,7 @@ import { collection, type Locale } from "../data";
 import type { ConversationReply, Exchange, Turn } from "../voice/contracts";
 import type { PracticeDecision } from "../voice/graph";
 import { availableSlots, commitAppointment, patientAppointments } from "./appointments";
-import { appointmentIntent, slotLabel, slotWindow } from "./intent";
+import { appointmentDate, appointmentIntent, clinicDate, slotLabel, slotWindow, validIsoDate } from "./intent";
 import { sharedRecap } from "./recaps";
 import type { AppointmentAction, CarePlan, CareScope, RecapPart } from "./types";
 
@@ -11,14 +11,20 @@ export type FollowUpTurn = Turn & { generatedText?: string; careScope?: CareScop
 
 const messages = {
   "en-IN": { choices: "Choose an option by number.", appointment: "Which appointment do you mean?", confirm: "Confirm this appointment change.", unavailable: "No available slots match. Try another date or time.", noAppointments: "There are no matching upcoming appointments.", conflict: "This appointment or slot changed. No change was made. Ask again for current availability.", stopped: "The requested change was discarded.", booked: "Appointment booked.", rescheduled: "Appointment rescheduled.", cancelled: "Appointment cancelled.", recap: "Here are your clinician-approved visit instructions.", noRecap: "There is no shared visit recap available.", help: "Ask for visit instructions or to book, reschedule, or cancel an appointment." },
-  "te-IN": { choices: "ఎంపిక సంఖ్యను చెప్పండి.", appointment: "మీరు ఏ అపాయింట్‌మెంట్ గురించి అడుగుతున్నారు?", confirm: "ఈ అపాయింట్‌మెంట్ మార్పును నిర్ధారించండి.", unavailable: "సరిపోయే సమయాలు లేవు. మరో తేదీ లేదా సమయం అడగండి.", noAppointments: "రాబోయే అపాయింట్‌మెంట్ ఏదీ దొరకలేదు.", conflict: "అపాయింట్‌మెంట్ లేదా సమయం మారింది. ఏ మార్పూ చేయలేదు. అందుబాటులో ఉన్న సమయాలను మళ్లీ అడగండి.", stopped: "అభ్యర్థించిన మార్పును విరమించాము.", booked: "అపాయింట్‌మెంట్ బుక్ అయింది.", rescheduled: "అపాయింట్‌మెంట్ సమయం మార్చాము.", cancelled: "అపాయింట్‌మెంట్ రద్దయింది.", recap: "వైద్యుడు ఆమోదించిన సూచనలు ఇవి.", noRecap: "పంచుకున్న సందర్శన సారాంశం అందుబాటులో లేదు.", help: "సందర్శన సూచనలు అడగండి లేదా అపాయింట్‌మెంట్ బుక్ చేయండి, మార్చండి లేదా రద్దు చేయండి." },
-  "ml-IN": { choices: "ഒരു ഓപ്ഷന്റെ നമ്പർ പറയുക.", appointment: "ഏത് അപ്പോയിന്റ്മെന്റാണ് ഉദ്ദേശിച്ചത്?", confirm: "അപ്പോയിന്റ്മെന്റ് മാറ്റം സ്ഥിരീകരിക്കുക.", unavailable: "പൊരുത്തപ്പെടുന്ന സമയം ലഭ്യമല്ല. മറ്റൊരു തീയതിയോ സമയമോ ചോദിക്കുക.", noAppointments: "വരാനിരിക്കുന്ന അപ്പോയിന്റ്മെന്റ് കണ്ടെത്തിയില്ല.", conflict: "അപ്പോയിന്റ്മെന്റോ സമയമോ മാറി. മാറ്റം വരുത്തിയിട്ടില്ല. ലഭ്യമായ സമയം വീണ്ടും ചോദിക്കുക.", stopped: "ആവശ്യപ്പെട്ട മാറ്റം ഉപേക്ഷിച്ചു.", booked: "അപ്പോയിന്റ്മെന്റ് ബുക്ക് ചെയ്തു.", rescheduled: "അപ്പോയിന്റ്മെന്റ് സമയം മാറ്റി.", cancelled: "അപ്പോയിന്റ്മെന്റ് റദ്ദാക്കി.", recap: "ഡോക്ടർ അംഗീകരിച്ച സന്ദർശന നിർദ്ദേശങ്ങൾ ഇതാ.", noRecap: "പങ്കിട്ട സന്ദർശന സംഗ്രഹം ലഭ്യമല്ല.", help: "സന്ദർശന നിർദ്ദേശങ്ങൾ ചോദിക്കുക, അല്ലെങ്കിൽ അപ്പോയിന്റ്മെന്റ് ബുക്ക് ചെയ്യുക, മാറ്റുക, റദ്ദാക്കുക." },
+  "hi-IN": { choices: "विकल्प का नंबर चुनें।", appointment: "आपका मतलब किस अपॉइंटमेंट से है?", confirm: "अपॉइंटमेंट में इस बदलाव की पुष्टि करें।", unavailable: "कोई समय उपलब्ध नहीं है। दूसरी तारीख़ या समय आज़माएँ।", noAppointments: "मेल खाने वाला कोई आगामी अपॉइंटमेंट नहीं है।", conflict: "अपॉइंटमेंट या समय बदल गया है। आपका अनुरोध लागू नहीं हुआ। उपलब्ध समय फिर से पूछें।", stopped: "बदलाव का अनुरोध छोड़ दिया गया।", booked: "अपॉइंटमेंट बुक हो गया।", rescheduled: "अपॉइंटमेंट का समय बदल गया।", cancelled: "अपॉइंटमेंट रद्द हो गया।", recap: "ये आपके चिकित्सक से स्वीकृत निर्देश हैं।", noRecap: "मुलाक़ात का कोई साझा सारांश उपलब्ध नहीं है।", help: "मुलाक़ात के निर्देश माँगें या अपॉइंटमेंट बुक करें, बदलें या रद्द करें।" },
+  "kn-IN": { choices: "ಆಯ್ಕೆಯ ಸಂಖ್ಯೆಯನ್ನು ತಿಳಿಸಿ.", appointment: "ನೀವು ಯಾವ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಅನ್ನು ಉದ್ದೇಶಿಸಿದ್ದೀರಿ?", confirm: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬದಲಾವಣೆಯನ್ನು ದೃಢೀಕರಿಸಿ.", unavailable: "ಹೊಂದುವ ಸಮಯ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ದಿನಾಂಕ ಅಥವಾ ಸಮಯ ಪ್ರಯತ್ನಿಸಿ.", noAppointments: "ಹೊಂದುವ ಮುಂಬರುವ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಇಲ್ಲ.", conflict: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಅಥವಾ ಸಮಯ ಬದಲಾಗಿದೆ. ವಿನಂತಿಸಿದ ಬದಲಾವಣೆ ಆಗಿಲ್ಲ. ಲಭ್ಯ ಸಮಯವನ್ನು ಮತ್ತೆ ಕೇಳಿ.", stopped: "ವಿನಂತಿಸಿದ ಬದಲಾವಣೆಯನ್ನು ಕೈಬಿಡಲಾಗಿದೆ.", booked: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಲಾಗಿದೆ.", rescheduled: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಸಮಯ ಬದಲಾಗಿದೆ.", cancelled: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ರದ್ದಾಗಿದೆ.", recap: "ವೈದ್ಯರು ಅನುಮೋದಿಸಿದ ಭೇಟಿಯ ಸೂಚನೆಗಳು ಇಲ್ಲಿವೆ.", noRecap: "ಹಂಚಿಕೊಂಡ ಭೇಟಿಯ ಸಾರಾಂಶ ಲಭ್ಯವಿಲ್ಲ.", help: "ಭೇಟಿಯ ಸೂಚನೆಗಳನ್ನು ಕೇಳಿ ಅಥವಾ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಿ, ಬದಲಿಸಿ ಅಥವಾ ರದ್ದುಮಾಡಿ." },
+};
+
+const exactDatePrompt = {
+  "en-IN": "Which exact date do you mean? Enter the day, month, and year.",
+  "hi-IN": "आपका मतलब किस तारीख़ से है? दिन, महीना और साल बताएँ।",
+  "kn-IN": "ನೀವು ಯಾವ ದಿನಾಂಕವನ್ನು ಉದ್ದೇಶಿಸಿದ್ದೀರಿ? ದಿನ, ತಿಂಗಳು ಮತ್ತು ವರ್ಷ ತಿಳಿಸಿ.",
 };
 
 function recapPart(text: string, booking: boolean): RecapPart | undefined {
-  if (/clinic (?:contact|number|phone)|contact details|క్లినిక్ సంప్రదింపు|ക്ലിനിക് ബന്ധപ്പെടാൻ/iu.test(text)) return "contact";
-  if (!booking && /follow[- ]?up date|తదుపరి.*తేదీ|തുടർ.*തീയതി/iu.test(text)) return "follow-up";
-  if (/instructions|recap|visit summary|what.*(?:doctor|clinician).*say|సూచనలు|సారాంశం|നിർദ്ദേശ|സംഗ്രഹ/iu.test(text)) return "full";
+  if (/clinic (?:contact|number|phone)|contact details|क्लिनिक (?:का )?(?:संपर्क|नंबर)|ಕ್ಲಿನಿಕ್(?:ನ)? (?:ಸಂಪರ್ಕ|ಸಂಖ್ಯೆ)/iu.test(text)) return "contact";
+  if (!booking && /follow[- ]?up date|(?:अगली मुलाक़?ात|[फ़फ]ॉलो.?अप).*तारीख़?|ಮುಂದಿನ ಭೇಟಿಯ? ದಿನಾಂಕ/iu.test(text)) return "follow-up";
+  if (/instructions|recap|visit summary|what.*(?:doctor|clinician).*say|निर्देश|सारांश|ಸೂಚನೆ|ಸಾರಾಂಶ/iu.test(text)) return "full";
 }
 
 function presentAction(action: AppointmentAction, locale: Locale) {
@@ -26,22 +32,22 @@ function presentAction(action: AppointmentAction, locale: Locale) {
   const old = action.kind === "reschedule" ? `${slotLabel(action.previous.slot, locale)} → ` : "";
   const labels = {
     "en-IN": { book: "Book", reschedule: "Reschedule", cancel: "Cancel" },
-    "te-IN": { book: "బుక్ చేయండి", reschedule: "సమయం మార్చండి", cancel: "రద్దు చేయండి" },
-    "ml-IN": { book: "ബുക്ക് ചെയ്യുക", reschedule: "സമയം മാറ്റുക", cancel: "റദ്ദാക്കുക" },
+    "hi-IN": { book: "बुक करें", reschedule: "समय बदलें", cancel: "रद्द करें" },
+    "kn-IN": { book: "ಬುಕ್ ಮಾಡಿ", reschedule: "ಸಮಯ ಬದಲಿಸಿ", cancel: "ರದ್ದುಮಾಡಿ" },
   };
   return `${labels[locale][action.kind]}: ${old}${slotLabel(slot, locale)}`;
 }
 
-function propose(reply: ConversationReply, plan: CarePlan, decisionId: string, revision: number) {
-  const labels = messages[reply.locale];
+function propose(reply: ConversationReply, locale: Locale, plan: CarePlan, decisionId: string, revision: number) {
+  const labels = messages[locale];
   if (plan.action) {
     reply.appointmentAction = plan.action.kind;
-    const readbackText = presentAction(plan.action, reply.locale);
+    const readbackText = presentAction(plan.action, locale);
     reply.replyText = `${labels.confirm}\n${readbackText}`;
     reply.pendingDecision = { decisionId, revision, readbackText, kind: "review" };
   } else {
-    reply.careOptions = plan.slots?.map((slot) => ({ id: slot.id, label: slotLabel(slot, reply.locale) }))
-      ?? plan.appointments?.map(({ id, slot }) => ({ id, label: slotLabel(slot, reply.locale) }));
+    reply.careOptions = plan.slots?.map((slot) => ({ id: slot.id, label: slotLabel(slot, locale) }))
+      ?? plan.appointments?.map(({ id, slot }) => ({ id, label: slotLabel(slot, locale) }));
     if (!reply.careOptions?.length) {
       reply.replyText = plan.slots ? labels.unavailable : labels.noAppointments;
       return;
@@ -100,12 +106,18 @@ export async function followUpExchange(turn: FollowUpTurn, latest?: Exchange, de
     else if (slot && plan.intent.kind === "reschedule" && plan.previous) {
       result.carePlan = { intent: plan.intent, action: { kind: "reschedule", slot, previous: plan.previous } };
     }
-    if (result.carePlan) propose(reply, result.carePlan, pending.decisionId, pending.revision + 1);
+    if (result.carePlan) propose(reply, turn.locale, result.carePlan, pending.decisionId, pending.revision + 1);
     else reply.replyText = labels.conflict;
   } else {
-    const intent = appointmentIntent(text);
+    const requestedIntent = appointmentIntent(text);
+    const waitingForDate = plan?.intent.dateNeedsClarification ? plan.intent : undefined;
+    const dateRequest = waitingForDate && !requestedIntent ? plan?.dateRequest : undefined;
+    const clarifiedDate = dateRequest ? appointmentDate(text) : undefined;
+    const intent = requestedIntent ?? (waitingForDate && clarifiedDate && validIsoDate(clarifiedDate)
+      ? { ...waitingForDate, date: clarifiedDate, dateNeedsClarification: false } : waitingForDate);
     const part = recapPart(text, Boolean(intent));
-    const wantsPrevious = /(?:last|previous) visit|గత సందర్శన|കഴിഞ്ഞ സന്ദർശന/iu.test(text);
+    const actionText = dateRequest?.text ?? text;
+    const wantsPrevious = /(?:last|previous) visit|पिछली मुलाक़?ात|पिछली बार|ಹಿಂದಿನ ಭೇಟಿ|ಕಳೆದ ಭೇಟಿ/iu.test(actionText);
     const previousVisit = wantsPrevious
       ? await collection("encounters").find({ patientId: scope.patientId, date: { $lt: context.encounter.date } })
         .sort({ date: -1, _id: 1 }).limit(1).next()
@@ -121,22 +133,30 @@ export async function followUpExchange(turn: FollowUpTurn, latest?: Exchange, de
       reply.replyText = recap ? labels.recap : labels.noRecap;
       if (recap) reply.recap = { ...recap, part };
     }
-    if (intent) {
+    if (intent?.dateNeedsClarification) {
+      result.carePlan = { intent, dateRequest: dateRequest ?? {
+        text, appointmentId: turn.appointmentId, recapEncounterId: reply.recap?.encounterId,
+      } };
+      reply.replyText = exactDatePrompt[turn.locale];
+    } else if (intent) {
       if (intent.kind === "book") {
-        const refersToRecap = /same (?:doctor|clinician)|అదే వైద్య|അതേ ഡോക്ട/iu.test(text);
-        const lastRecap = refersToRecap && lastRecapId && await patientVisit(scope, "records") ? await sharedRecap(scope.patientId, lastRecapId) : undefined;
+        const refersToRecap = /same (?:doctor|clinician)|उसी (?:डॉक्टर|चिकित्सक)|ಅದೇ ವೈದ್ಯ/iu.test(actionText);
+        const requestedRecapId = dateRequest?.recapEncounterId ?? (refersToRecap ? lastRecapId : undefined);
+        const lastRecap = requestedRecapId && await patientVisit(scope, "records") ? await sharedRecap(scope.patientId, requestedRecapId) : undefined;
         const recapId = reply.recap?.encounterId ?? lastRecap?.encounterId;
         const relatedVisit = recapId && await collection("encounters").findOne({ _id: recapId, patientId: scope.patientId });
         const basis = previousVisit ?? (relatedVisit || context.encounter);
         result.carePlan = await nextPlan({ intent, bookingEncounterId: basis._id }, basis.clinicianId);
       }
       else {
+        const appointmentId = dateRequest?.appointmentId ?? turn.appointmentId;
         const appointments = (await patientAppointments(scope.patientId))
-          .filter(({ id }) => !turn.appointmentId || id === turn.appointmentId);
+          .filter(({ id, slot }) => (!appointmentId || id === appointmentId) &&
+            (intent.kind !== "cancel" || !intent.date || clinicDate(new Date(slot.startsAt)) === intent.date));
         result.carePlan = appointments.length === 1
           ? await nextPlan({ intent, previous: appointments[0] }, context.encounter.clinicianId) : { intent, appointments };
       }
-      propose(reply, result.carePlan, pending?.decisionId ?? requestId, (pending?.revision ?? 0) + 1);
+      propose(reply, turn.locale, result.carePlan, pending?.decisionId ?? requestId, (pending?.revision ?? 0) + 1);
     }
   }
   return result;

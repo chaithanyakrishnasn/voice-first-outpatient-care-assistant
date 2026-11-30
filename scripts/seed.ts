@@ -9,12 +9,12 @@ async function seed() {
   if (!password || password.length < 12 || password.length > 256) throw new Error("Set DEMO_ACCOUNT_PASSWORD to 12–256 characters.");
 
   const accounts: Omit<Account, "passwordHash">[] = [
-    { _id: "patient-asha", email: "asha@wisprbot.example", name: "Asha Rao", role: "patient", locale: "te-IN" },
+    { _id: "patient-asha", email: "asha@wisprbot.example", name: "Asha Rao", role: "patient", locale: "hi-IN" },
     { _id: "patient-ravi", email: "ravi@wisprbot.example", name: "Ravi Sen", role: "patient", locale: "en-IN" },
-    { _id: "caregiver-meera", email: "meera@wisprbot.example", name: "Meera Rao", role: "caregiver", locale: "te-IN" },
-    { _id: "nurse-anita", email: "anita@wisprbot.example", name: "Anita Joseph", role: "nurse", locale: "ml-IN" },
+    { _id: "caregiver-meera", email: "meera@wisprbot.example", name: "Meera Rao", role: "caregiver", locale: "hi-IN" },
+    { _id: "nurse-anita", email: "anita@wisprbot.example", name: "Anita Joseph", role: "nurse", locale: "kn-IN" },
     { _id: "clinician-dev", email: "dev@wisprbot.example", name: "Dr. Dev Kumar", role: "clinician", locale: "en-IN" },
-    { _id: "clinician-leela", email: "leela@wisprbot.example", name: "Dr. Leela Nair", role: "clinician", locale: "ml-IN" },
+    { _id: "clinician-leela", email: "leela@wisprbot.example", name: "Dr. Leela Nair", role: "clinician", locale: "kn-IN" },
   ];
   await collection("accounts").createIndex({ email: 1 }, { unique: true });
   await collection("intakeSubmissions").createIndex({ encounterId: 1, submittedAt: -1 });
@@ -38,7 +38,7 @@ async function seed() {
     await collection("accounts").replaceOne({ _id: account._id }, { ...account, passwordHash }, { upsert: true });
   }));
   await collection("patients").bulkWrite([
-    { _id: "asha", accountId: "patient-asha", name: "Asha Rao", locale: "te-IN" as const },
+    { _id: "asha", accountId: "patient-asha", name: "Asha Rao", locale: "hi-IN" as const },
     { _id: "ravi", accountId: "patient-ravi", name: "Ravi Sen", locale: "en-IN" as const },
   ].map((document) => ({ replaceOne: { filter: { _id: document._id }, replacement: document, upsert: true } })));
   await collection("caregiverGrants").replaceOne({ _id: "meera-asha" }, {

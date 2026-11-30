@@ -48,31 +48,40 @@ describe("voice practice", () => {
     expect(isVoiceWav(wav)).toBe(false);
   });
 
-  it("uses Wispr without forcing Telugu-only recognition and handles missing credentials", async () => {
+  it("uses Wispr without forcing Hindi-only recognition and handles missing credentials", async () => {
     vi.stubEnv("WISPR_API_KEY", "");
-    await expect(transcribeAudio(Buffer.alloc(1), "te-IN")).rejects.toBeInstanceOf(ProviderUnavailable);
+    await expect(transcribeAudio(Buffer.alloc(1), "hi-IN")).rejects.toBeInstanceOf(ProviderUnavailable);
     vi.stubEnv("WISPR_API_KEY", "test-key");
-    const provider = vi.fn().mockResolvedValue(Response.json({ text: "నాకు cough ఉంది." }));
+    const provider = vi.fn().mockImplementation(() => Response.json({ text: "मुझे cough है।" }));
     vi.stubGlobal("fetch", provider);
-    await expect(transcribeAudio(Buffer.alloc(1), "te-IN")).resolves.toBe("నాకు cough ఉంది.");
-    expect(JSON.parse(provider.mock.calls[0][1].body)).toMatchObject({ language: ["te", "en"] });
+    await expect(transcribeAudio(Buffer.alloc(1), "hi-IN")).resolves.toBe("मुझे cough है।");
+    expect(JSON.parse(provider.mock.calls[0][1].body)).toMatchObject({ language: ["hi", "en"] });
+    await transcribeAudio(Buffer.alloc(1), "kn-IN");
+    expect(JSON.parse(provider.mock.calls[1][1].body)).toMatchObject({ language: ["kn", "en"] });
+    await transcribeAudio(Buffer.alloc(1), "en-IN");
+    expect(JSON.parse(provider.mock.calls[2][1].body)).toMatchObject({ language: ["en", "hi", "kn"] });
   });
 
   it("validates Gemini's structured output and requests the matching playback voice", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     vi.stubEnv("GOOGLE_CLOUD_PROJECT", "test-project");
-    const translatedText = "പനി ഉണ്ടായിരുന്നോ എന്ന് എനിക്ക് അറിയില്ല.";
+    const translatedText = "ನನಗೆ ಜ್ವರ ಇತ್ತೇ ಎಂದು ಗೊತ್ತಿಲ್ಲ.";
     generateContent.mockResolvedValueOnce({
       text: JSON.stringify({ intent: "translate", extractedText: "I don't know if I had a fever.", translatedText }),
     });
-    await expect(interpretTurn("I don't know if I had a fever.", "en-IN", "ml-IN"))
+    await expect(interpretTurn("I don't know if I had a fever.", "en-IN", "kn-IN"))
       .resolves.toMatchObject({ intent: "translate", translatedText });
     generateContent.mockResolvedValueOnce({ text: JSON.stringify({ intent: "unknown" }) });
     await expect(interpretTurn("Some text", "en-IN")).rejects.toBeInstanceOf(ProviderUnavailable);
     synthesizeSpeechMock.mockResolvedValueOnce([{ audioContent: Uint8Array.of(1, 2, 3) }]);
-    await expect(synthesizeSpeech(translatedText, "ml-IN")).resolves.toEqual(Buffer.from([1, 2, 3]));
+    await expect(synthesizeSpeech(translatedText, "kn-IN")).resolves.toEqual(Buffer.from([1, 2, 3]));
     expect(synthesizeSpeechMock).toHaveBeenCalledWith(expect.objectContaining({
-      voice: { languageCode: "ml-IN", name: "ml-IN-Chirp3-HD-Aoede" },
+      voice: { languageCode: "kn-IN", name: "kn-IN-Chirp3-HD-Aoede" },
+    }), expect.anything());
+    synthesizeSpeechMock.mockResolvedValueOnce([{ audioContent: Uint8Array.of(1, 2, 3) }]);
+    await synthesizeSpeech("मुझे पक्का पता नहीं।", "hi-IN");
+    expect(synthesizeSpeechMock).toHaveBeenLastCalledWith(expect.objectContaining({
+      voice: { languageCode: "hi-IN", name: "hi-IN-Chirp3-HD-Aoede" },
     }), expect.anything());
   });
 });

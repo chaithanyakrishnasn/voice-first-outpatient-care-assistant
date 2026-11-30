@@ -90,8 +90,8 @@ test("selects an older visit and reflows with localized dates and keyboard contr
   const language = page.getByRole("combobox");
   for (const [locale, greeting, careUpdates] of [
     ["en-IN", "Welcome, Asha Rao", "Care updates"],
-    ["te-IN", "స్వాగతం, Asha Rao", "సంరక్షణ సమాచారం"],
-    ["ml-IN", "സ്വാഗതം, Asha Rao", "പരിചരണ വിവരങ്ങൾ"],
+    ["hi-IN", "स्वागत है, Asha Rao", "देखभाल से जुड़ी जानकारी"],
+    ["kn-IN", "ಸ್ವಾಗತ, Asha Rao", "ಆರೈಕೆ ಮಾಹಿತಿ"],
   ]) {
     await language.selectOption(locale);
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
@@ -106,12 +106,12 @@ test("selects an older visit and reflows with localized dates and keyboard contr
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
   }
-  await visit.getByRole("link", { name: "ഏറ്റവും പുതിയ സന്ദർശനത്തിലേക്ക് മടങ്ങുക" }).click();
+  await visit.getByRole("link", { name: "ಇತ್ತೀಚಿನ ಭೇಟಿಗೆ ಹಿಂತಿರುಗಿ" }).click();
   await expect(page.getByRole("heading", { name: "Follow-up consultation" })).toBeVisible();
   await page.goto("/voice?surface=intake&patientId=asha&encounterId=asha-current");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ml-IN");
-  await expect(page.getByRole("heading", { name: "സന്ദർശന ചെക്ക്-ഇൻ" })).toBeVisible();
-  await expect(page.getByLabel("സംസാരിക്കുന്ന ഭാഷ")).toHaveValue("te-IN");
+  await expect(page.locator("html")).toHaveAttribute("lang", "kn-IN");
+  await expect(page.getByRole("heading", { name: "ಭೇಟಿಯ ಚೆಕ್-ಇನ್" })).toBeVisible();
+  await expect(page.getByLabel("ಮಾತನಾಡುವ ಭಾಷೆ")).toHaveValue("hi-IN");
 });
 
 test("shows compact empty states for a new patient", async ({ page }) => {
@@ -142,14 +142,29 @@ test("shows compact empty states for a new patient", async ({ page }) => {
   }
 });
 
-test("uses the same accessible language control on sign-in and in each workspace", async ({ page }) => {
+test("switches language on sign-in and in each workspace", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/login");
-  const loginLanguage = page.getByRole("combobox", { name: "Interface language" });
+  for (const [legacy, replacement] of [["te-IN", "hi-IN"], ["ml-IN", "kn-IN"]]) {
+    await page.context().addCookies([{ name: "wisprbot_ui_locale", value: legacy, url: page.url() }]);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", replacement);
+  }
+  await page.context().addCookies([{ name: "wisprbot_ui_locale", value: "en-IN", url: page.url() }]);
+  await page.reload();
+  const loginLanguage = page.getByLabel("Interface language", { exact: true }).and(page.locator("summary"));
   await expect(page.getByText("Interface language", { exact: true })).toHaveCount(0);
-  await loginLanguage.selectOption("te-IN");
-  await expect(page.locator("html")).toHaveAttribute("lang", "te-IN");
-  await page.getByRole("combobox", { name: "ఇంటర్‌ఫేస్ భాష" }).selectOption("en-IN");
+  await loginLanguage.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Indian English", pressed: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(loginLanguage).toBeFocused();
+  await expect(page.getByRole("button", { name: "Indian English" })).toBeHidden();
+  await loginLanguage.click();
+  await page.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi-IN");
+  await page.locator("summary").and(page.getByLabel("इंटरफ़ेस की भाषा", { exact: true })).click();
+  await page.getByRole("button", { name: "Indian English" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en-IN");
 
   for (const [account, role] of [["asha", "patient"], ["meera", "caregiver"], ["anita", "nurse"], ["dev", "clinician"]]) {
@@ -164,13 +179,15 @@ test("uses the same accessible language control on sign-in and in each workspace
     expect((await language.boundingBox())?.height).toBe((await signOut.boundingBox())?.height);
     await language.focus();
     await page.keyboard.press("Tab");
+    await expect(header.getByLabel("Theme", { exact: true }).and(header.locator("summary"))).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(signOut).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     if (role === "clinician") {
-      await language.selectOption("ml-IN");
-      await expect(page.locator("html")).toHaveAttribute("lang", "ml-IN");
-      const translatedLanguage = header.getByRole("combobox", { name: "ഇന്റർഫേസ് ഭാഷ" });
-      const translatedSignOut = header.getByRole("button", { name: "സൈൻ ഔട്ട്" });
+      await language.selectOption("kn-IN");
+      await expect(page.locator("html")).toHaveAttribute("lang", "kn-IN");
+      const translatedLanguage = header.getByRole("combobox", { name: "ಇಂಟರ್‌ಫೇಸ್ ಭಾಷೆ" });
+      const translatedSignOut = header.getByRole("button", { name: "ಸೈನ್ ಔಟ್ ಮಾಡಿ" });
       await expect(translatedSignOut).toBeVisible();
       expect((await translatedLanguage.boundingBox())?.height).toBe((await translatedSignOut.boundingBox())?.height);
       await translatedLanguage.selectOption("en-IN");

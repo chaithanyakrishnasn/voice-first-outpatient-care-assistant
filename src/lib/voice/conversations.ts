@@ -7,8 +7,9 @@ import { collection, database, mongoClient, type Actor, type Conversation } from
 import { recordScope, scopedRecords, sourceReference, spokenOption, spokenRecordChoice } from "../consultation/search";
 import { staffEncounter } from "../intake/service";
 import { spokenCorrection } from "../intake/draft";
+import { isSupportedLocale, preferredLocale, type Locale } from "../locales";
 import { getWorkspace } from "../workspace";
-import type { Decision, Exchange, Turn } from "./contracts";
+import type { Decision, RecordedExchange, Turn } from "./contracts";
 import { createPracticeGraph, resumePractice, type PracticeDecision } from "./graph";
 
 export class ConversationError extends Error {
@@ -59,7 +60,7 @@ async function requireScope(actor: Actor, scope: Scope) {
   }
 }
 
-export async function createConversation(actor: Actor, input: Scope & Pick<Conversation, "locale">) {
+export async function createConversation(actor: Actor, input: Scope & { locale: Locale }) {
   await requireScope(actor, input);
   const conversation: Conversation = {
     _id: randomUUID(), threadId: randomUUID(), actorId: actor._id, role: actor.role, locale: input.locale,
@@ -78,9 +79,19 @@ export async function requireConversation(actor: Actor, id: string) {
   return conversation;
 }
 
-export async function conversationHistory(conversation: Conversation) {
+export async function readConversation(conversation: Conversation) {
   const state = await (await workflow()).getState(config(conversation));
-  const exchanges = state.values.exchanges as Exchange[] | undefined ?? [];
+  const exchanges: RecordedExchange[] = state.values.exchanges ?? [];
+  const turn = state.values.turn;
+  const archived = !isSupportedLocale(conversation.locale) || (turn &&
+    (!isSupportedLocale(turn.locale) || (turn.targetLocale && !isSupportedLocale(turn.targetLocale))))
+    || exchanges.some(({ reply }) =>
+      (conversation.surface !== "personal-records" && !isSupportedLocale(reply.locale)) || Boolean(reply.consultation &&
+        (!isSupportedLocale(reply.consultation.sourceLocale) || !isSupportedLocale(reply.consultation.targetLocale))));
+  return { archived: Boolean(archived), exchanges: await visibleHistory(conversation, exchanges) };
+}
+
+async function visibleHistory(conversation: Conversation, exchanges: RecordedExchange[]) {
   const visit = scopeFor(conversation.actorId, conversation.role, conversation);
   if (conversation.surface === "personal-records" && visit) {
     const records = await personalRecords(visit);
@@ -93,7 +104,7 @@ export async function conversationHistory(conversation: Conversation) {
       if (!reply.recordGuards?.some(({ id, fingerprint }) => fingerprints.get(id) !== fingerprint)) return exchange;
       return { ...exchange, reply: { responseId: reply.responseId, locale: "en-IN", sourceRefs: [],
         pendingDecision: reply.pendingDecision ? { ...reply.pendingDecision, readbackText: "" } : undefined,
-        replyText: "This record has changed or is no longer available." } satisfies Exchange["reply"] };
+        replyText: "This record has changed or is no longer available." } satisfies RecordedExchange["reply"] };
     });
   }
   if (conversation.surface === "follow-up" && conversation.patientId) {
@@ -120,6 +131,12 @@ export async function conversationHistory(conversation: Conversation) {
   });
 }
 
+export function requireWritableConversation(archived: boolean) {
+  if (archived) {
+    throw new ConversationError(409, "This conversation is read-only because its speaking language has changed.");
+  }
+}
+
 async function generatedTextFor(conversationId: string, transcriptionId?: string) {
   if (!transcriptionId) return undefined;
   const transcription = await collection("transcriptions").findOne({
@@ -143,9 +160,10 @@ export async function advanceConversation(conversation: Conversation, operation:
   try {
     const thread = config(conversation);
     const graph = await workflow();
-    const history = await conversationHistory(conversation);
+    const { archived, exchanges: history } = await readConversation(conversation);
     const previous = history.find(({ requestId }) => requestId === operation.requestId);
     if (previous) return previous.reply;
+    requireWritableConversation(archived);
     const latest = history.at(-1);
     const pending = latest?.reply.pendingDecision;
     const intake = conversation.surface === "intake";
@@ -171,9 +189,9 @@ export async function advanceConversation(conversation: Conversation, operation:
       if (!pending || pending.decisionId !== operation.decisionId || pending.revision !== operation.revision) {
         throw new ConversationError(409, "This review has changed. Reload to see the current version.");
       }
-      const word = operation.reviewedText.toLowerCase().replace(/[.!?。]+$/u, "").trim();
-      const yes = ["yes", "confirm", "అవును", "నిర్ధారించండి", "അതെ", "സ്ഥിരീകരിക്കുക"];
-      const no = ["cancel", "no", "కాదు", "రద్దు చేయండి", "അല്ല", "റദ്ദാക്കുക"];
+      const word = operation.reviewedText.toLowerCase().replace(/[.!?।。]+$/u, "").trim();
+      const yes = ["yes", "confirm", "हाँ", "हां", "पुष्टि करें", "ಹೌದು", "ದೃಢೀಕರಿಸಿ"];
+      const no = ["cancel", "no", "नहीं", "रद्द करें", "ಇಲ್ಲ", "ರದ್ದುಮಾಡಿ"];
       if (yes.includes(word) || no.includes(word)) {
         decision = {
           decision: yes.includes(word) ? "confirm" : "cancel",
@@ -235,7 +253,7 @@ export async function advanceConversation(conversation: Conversation, operation:
         recordScope: searching ? recordScope(conversation) : undefined,
       } }, thread);
     }
-    const updated = (await conversationHistory(conversation)).at(-1);
+    const updated = (await readConversation(conversation)).exchanges.at(-1);
     if (!updated) throw new Error("Workflow completed without a response.");
     return updated.reply;
   } finally {
@@ -244,7 +262,7 @@ export async function advanceConversation(conversation: Conversation, operation:
 }
 
 
-async function prepareConsultation(conversation: Conversation, turn: Turn, history: Exchange[]) {
+async function prepareConsultation(conversation: Conversation, turn: Turn, history: RecordedExchange[]) {
   if (!turn.speaker) throw new ConversationError(400, "Choose who is speaking.");
   const patient = await collection("patients").findOne({ _id: conversation.patientId });
   const staff = await collection("accounts").findOne({ _id: conversation.actorId, role: conversation.role });
@@ -262,7 +280,7 @@ async function prepareConsultation(conversation: Conversation, turn: Turn, histo
   }
   return {
     speaker: turn.speaker, turnId: previous?.turnId ?? turn.requestId, revision: (previous?.revision ?? 0) + 1,
-    sourceLocale: previous?.sourceLocale ?? (turn.speaker === "patient" ? patient.locale : staff.locale),
-    targetLocale: previous?.targetLocale ?? (turn.speaker === "patient" ? staff.locale : patient.locale),
+    sourceLocale: preferredLocale(previous?.sourceLocale ?? (turn.speaker === "patient" ? patient.locale : staff.locale)) ?? "en-IN",
+    targetLocale: preferredLocale(previous?.targetLocale ?? (turn.speaker === "patient" ? staff.locale : patient.locale)) ?? "en-IN",
   };
 }

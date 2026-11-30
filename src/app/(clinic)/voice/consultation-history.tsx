@@ -1,15 +1,16 @@
 import { useUi } from "../../ui-language";
 import { translatedSentences } from "../../../lib/consultation/sentences";
-import type { Exchange } from "../../../lib/voice/contracts";
+import type { RecordedExchange } from "../../../lib/voice/contracts";
 
-export default function ConsultationHistory({ exchanges, disabled, replay, correct }: {
-  exchanges: Exchange[];
+export default function ConsultationHistory({ exchanges, disabled, readOnly, replay, correct }: {
+  exchanges: RecordedExchange[];
   disabled: boolean;
+  readOnly: boolean;
   replay: (responseId: string, sentence?: number) => void;
-  correct: (exchange: Exchange) => void;
+  correct: (exchange: RecordedExchange) => void;
 }) {
   const { t } = useUi();
-  const turns = new Map<string, Exchange[]>();
+  const turns = new Map<string, RecordedExchange[]>();
   for (const exchange of exchanges) {
     const turnId = exchange.reply.consultation?.turnId;
     if (turnId) turns.set(turnId, [...(turns.get(turnId) ?? []), exchange]);
@@ -30,7 +31,7 @@ export default function ConsultationHistory({ exchanges, disabled, replay, corre
         {active && <div className="voice-actions">
           {turn.status === "translated" && <button type="button" className="secondary small" disabled={disabled}
             onClick={() => replay(active.reply.responseId)}><span aria-hidden="true">▶</span>{t("Replay translation")}</button>}
-          <button type="button" className="ghost small" disabled={disabled} onClick={() => correct(active)}>{t("Correct this turn")}</button>
+          {!readOnly && <button type="button" className="ghost small" disabled={disabled} onClick={() => correct(active)}>{t("Correct this turn")}</button>}
         </div>}
         {active && turn.status === "translated" && <ol aria-label={t("Translation sentences")} className="sentence-list">
           {translatedSentences(active.reply.replyText, active.reply.locale).map((sentence, index) => <li key={index}>

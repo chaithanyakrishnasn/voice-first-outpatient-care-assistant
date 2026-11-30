@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { UiLanguage } from "./ui-language";
 import { getUi } from "./ui-server";
+import { UiTheme } from "./ui-theme";
+import { uiThemeCookie, uiThemes } from "../lib/ui-theme";
 
 export const metadata: Metadata = {
   title: "WisprBot | Clinic workspace",
@@ -10,6 +13,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { locale } = await getUi();
-  return <html lang={locale}><body><UiLanguage locale={locale}>{children}</UiLanguage></body></html>;
+  const [{ locale }, cookieStore] = await Promise.all([getUi(), cookies()]);
+  const preference = cookieStore.get(uiThemeCookie)?.value;
+  const theme = uiThemes.find((value) => value === preference) ?? "light";
+
+  return (
+    <html lang={locale} data-theme={theme}>
+      <body><UiLanguage locale={locale}><UiTheme initialTheme={theme}>{children}</UiTheme></UiLanguage></body>
+    </html>
+  );
 }

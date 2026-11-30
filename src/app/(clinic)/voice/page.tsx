@@ -6,8 +6,9 @@ import { visitRecapForPatient } from "../../../lib/care/recaps";
 import { isPatientActor } from "../../../lib/care/access";
 import { isStaff } from "../../../lib/data";
 import { currentActor } from "../../../lib/session";
-import { idSchema } from "../../../lib/voice/contracts";
-import { conversationHistory, ConversationError, requireConversation } from "../../../lib/voice/conversations";
+import { idSchema, type RecordedExchange } from "../../../lib/voice/contracts";
+import { ConversationError, readConversation, requireConversation } from "../../../lib/voice/conversations";
+import { preferredLocale } from "../../../lib/locales";
 import { wisprAvailable } from "../../../lib/voice/providers";
 import { getWorkspace } from "../../../lib/workspace";
 import { formatDate } from "../../../lib/format";
@@ -36,16 +37,19 @@ export default async function VoicePracticePage({ searchParams }: { searchParams
   }
 
   let locale = actor.locale;
-  let exchanges: Awaited<ReturnType<typeof conversationHistory>> = [];
+  let readOnly = false;
+  let exchanges: RecordedExchange[] = [];
   if (conversationId) {
     if (!idSchema.safeParse(conversationId).success) notFound();
     try {
       const conversation = await requireConversation(actor, conversationId);
       if ((conversation.surface ?? "practice") !== (staffMode ?? (personalRecords ? "personal-records" : followUp ? "follow-up" : intake ? "intake" : "practice"))) notFound();
       if ((conversation.patientId ?? undefined) !== patientId || (conversation.encounterId ?? undefined) !== encounterId) notFound();
-      locale = conversation.locale;
-      exchanges = await conversationHistory(conversation);
-      if (intake && exchanges[0]) locale = exchanges[0].reply.locale;
+      const saved = await readConversation(conversation);
+      exchanges = saved.exchanges;
+      readOnly = saved.archived;
+      const savedLocale = intake && exchanges[0] ? exchanges[0].reply.locale : conversation.locale;
+      locale = preferredLocale(savedLocale) ?? actor.locale;
     } catch (error) {
       if (error instanceof ConversationError && error.status === 404) notFound();
       throw error;
@@ -84,7 +88,8 @@ export default async function VoicePracticePage({ searchParams }: { searchParams
           ({ id: _id, title, type, date: date.toISOString(), status, encounterId }))}
           visits={records.encounters.map(({ _id, reason, date }) => ({ id: _id, reason, date: date.toISOString() }))} />}
         personalRecords={personalRecords} followUp={followUp} initialAppointments={followUp && patientId ? await patientAppointments(patientId) : []}
-        intake={intake} caregiver={caregiver} staffMode={staffMode} staffLocale={actor.locale} patientLocale={patient?.locale}
+        intake={intake} caregiver={caregiver} staffMode={staffMode} staffLocale={actor.locale} patientLocale={preferredLocale(patient?.locale)}
+        restartHref={readOnly ? { pathname: "/voice", query: { surface, patientId, encounterId } } : undefined}
         initialConversationId={conversationId} patientId={patientId} encounterId={encounterId}
         initialLocale={locale} initialExchanges={exchanges} microphoneAvailable={wisprAvailable()} />
     </>

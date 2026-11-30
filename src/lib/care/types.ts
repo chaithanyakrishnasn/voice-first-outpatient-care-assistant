@@ -1,14 +1,14 @@
 import type { PatientVisitScope } from "./access";
-import type { Locale } from "../data";
+import type { RecordedLocale } from "../locales";
 
 export interface RecapDraft {
   _id: string;
   patientId: string;
   revision: number;
   instructions: string;
-  sourceLocale: Locale;
+  sourceLocale: RecordedLocale;
   summary: string;
-  locale: Locale;
+  locale: RecordedLocale;
   followUpDate?: string;
   contact: string;
   requestId: string;
@@ -43,7 +43,7 @@ export interface RecapView {
   encounterId: string;
   encounterDate: string;
   revision: number;
-  locale: Locale;
+  locale: RecordedLocale;
   summary: string;
   followUpDate?: string;
   contact: string;
@@ -54,11 +54,13 @@ export type RecapPart = "full" | "follow-up" | "contact";
 export type AppointmentIntent = {
   kind: AppointmentAction["kind"];
   date?: string;
+  dateNeedsClarification?: boolean;
   period?: "morning" | "afternoon" | "evening";
 };
 
 export type CarePlan = {
   intent: AppointmentIntent;
+  dateRequest?: { text: string; appointmentId?: string; recapEncounterId?: string };
   bookingEncounterId?: string;
   appointments?: ExistingAppointment[];
   previous?: ExistingAppointment;

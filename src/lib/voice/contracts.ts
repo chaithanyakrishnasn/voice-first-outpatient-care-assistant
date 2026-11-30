@@ -2,8 +2,9 @@ import type { RecordGuard, RecordPlan } from "../records/types";
 import type { AppointmentReceipt, CarePlan, RecapPart, RecapView } from "../care/types";
 import { z } from "zod";
 import { intakeFields, type IntakeDraft } from "../intake/draft";
+import { supportedLocales, type Locale, type RecordedLocale } from "../locales";
 
-export const localeSchema = z.enum(["te-IN", "ml-IN", "en-IN"]);
+export const localeSchema = z.enum(supportedLocales);
 export const speakerSchema = z.enum(["patient", "clinician"]);
 export type Speaker = z.infer<typeof speakerSchema>;
 export const idSchema = z.uuid();
@@ -51,20 +52,20 @@ export interface SourceReference {
   status: "available" | "pending";
 }
 
-export interface ConsultationTurn {
+export interface ConsultationTurn<Language extends RecordedLocale = Locale> {
   speaker: Speaker;
   turnId: string;
   revision: number;
   originalText: string;
-  sourceLocale: z.infer<typeof localeSchema>;
-  targetLocale: z.infer<typeof localeSchema>;
+  sourceLocale: Language;
+  targetLocale: Language;
   status: "review" | "translated" | "unclear" | "cancelled";
 }
 
-export interface ConversationReply {
+export interface ConversationReply<Language extends RecordedLocale = Locale> {
   responseId: string;
   replyText: string;
-  locale: z.infer<typeof localeSchema>;
+  locale: RecordedLocale;
   sourceRefs: SourceReference[];
   openedSourceId?: string;
   recap?: RecapView & { part: RecapPart };
@@ -75,7 +76,7 @@ export interface ConversationReply {
   appointmentAction?: AppointmentReceipt["kind"];
   appointmentConflict?: true;
   appointmentResult?: Omit<AppointmentReceipt, "_id" | "patientId">;
-  consultation?: ConsultationTurn;
+  consultation?: ConsultationTurn<Language>;
   submittedIntakeId?: string;
   intakeCancelled?: true;
   clarificationChoices?: { label: string; decision: "edit" | "cancel" }[];
@@ -87,7 +88,7 @@ export interface ConversationReply {
   };
 }
 
-export interface Exchange {
+export interface Exchange<Language extends RecordedLocale = Locale> {
   requestId: string;
   reviewedText?: string;
   generatedText?: string;
@@ -96,8 +97,10 @@ export interface Exchange {
   carePlan?: CarePlan;
   recordPlan?: RecordPlan;
   intakePrompt?: "reason" | "onset";
-  reply: ConversationReply;
+  reply: ConversationReply<Language>;
 }
+
+export type RecordedExchange = Exchange<RecordedLocale>;
 
 export const maxAudioSeconds = 30;
 export const maxWavBytes = 44 + maxAudioSeconds * 16_000 * 2;
